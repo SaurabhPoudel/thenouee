@@ -11,7 +11,7 @@ const terms = [
 ]
 const papers = [
   ['Customs code', `HS ${hsWool} for wool. HS ${hsSilk} where silk is more than half of the pile.`],
-  ['European Union', `Preferential origin under REX ${rex}`],
+  ...(rex ? [['European Union', `Preferential origin under REX ${rex}`]] : []),
   ['United Kingdom', 'Eligible under the Developing Countries Trading Scheme (DCTS)'],
   ['Dyes', 'AZO-free and REACH compliant'],
 ]

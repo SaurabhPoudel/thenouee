@@ -22,6 +22,24 @@ const wide = () => page.evaluate(() => document.documentElement.scrollWidth - in
 const base = process.env.URL ?? 'http://localhost:4173/'
 await page.goto(base)
 await page.waitForSelector('h1'); await page.evaluate(() => document.fonts.ready)
+// Built for Netlify, the forms are posted to the site itself. Catch the posts here and compare them with the outlines Netlify reads.
+const netlify = (await page.locator('body > form[name]').count()) > 0, posts = []
+const outlines = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('body > form[name]')].map((f) => [f.getAttribute('name'), [...f.querySelectorAll('[name]')].map((i) => i.getAttribute('name'))])))
+await page.route('**/*', (r) => {
+  if (r.request().method() !== 'POST') return r.fallback()
+  if (refuse) return r.fulfill({ status: 500, body: 'no' })
+  posts.push([...r.request().postDataBuffer().toString('latin1').matchAll(/ name="([^"]+)"(?:; filename="[^"]*")?\r\n(?:Content-Type[^\n]*\n)?\r\n([^\r]*)/g)].map((m) => [m[1], m[2]]))
+  return r.fulfill({ status: 200, body: 'ok' })
+})
+let refuse = false
+const next = netlify ? 'request is complete' : 'One last step'
+const posted = (form) => {
+  if (!netlify) { assert.equal(posts.length, 0); return }
+  const p = posts.pop(); assert.ok(p, `${form} was not posted`)
+  assert.deepEqual(p[0], ['form-name', form]); for (const [k] of p.slice(1)) assert.ok(outlines[form].includes(k), `Netlify does not know the field ${k}`)
+}
+const mail = async (want) => { if (!netlify) { const h = decodeURIComponent(await page.getByRole('link', { name: 'Send by email' }).getAttribute('href')); assert.ok(h.startsWith('mailto:info@thenouee.com?') && h.includes(want), h) } }
+await page.waitForSelector('#loading', { state: 'detached' })
 assert.ok((await wide()) <= 0, 'page scrolls sideways')
 await shot('hero')
 if (name === 'phone') { await page.getByRole('button', { name: 'Menu' }).click(); await shot('menu'); await page.getByRole('button', { name: 'Close', exact: true }).click() }
@@ -76,26 +94,35 @@ assert.match(await text('dialog[open]'), /Enter your email/)
 await page.fill('#brief-studio', 'Example Studio'); await page.fill('#brief-email', 'name@example.com'); await page.fill('#brief-location', 'London, UK')
 await page.setInputFiles('#brief-files', { name: 'moodboard.png', mimeType: 'image/png', buffer: Buffer.from('x') })
 await page.locator('dialog[open]').evaluate((e) => { e.scrollTop = 0 }); await shot('request')
+if (netlify) {
+  // A refused send keeps the form and offers the same request as an email.
+  refuse = true; await page.getByRole('button', { name: 'Request formal quote', exact: true }).click(); await page.getByRole('link', { name: 'Send by email' }).waitFor()
+  const h = decodeURIComponent(await page.getByRole('link', { name: 'Send by email' }).getAttribute('href')); assert.ok(h.startsWith('mailto:info@thenouee.com?') && h.includes('Project location: London, UK') && h.includes('moodboard.png'), h)
+  assert.match(await text('dialog[open]'), /This didn’t send.*attach your files/s); assert.doesNotMatch(await text('dialog[open]'), /is complete/)
+  await page.getByRole('button', { name: 'Copy the message' }).click(); await page.getByText(/Copied\.|blocked the copy/).waitFor()
+  await page.getByRole('link', { name: 'Send by email' }).scrollIntoViewIfNeeded(); await shot('failed'); refuse = false
+  assert.ok(problems.length === 2 && problems.every((x) => /\b500\b/.test(x)), problems.join()); problems.length = 0
+}
 await page.getByRole('button', { name: 'Request formal quote', exact: true }).click()
-await page.getByText('Your quote request is complete').waitFor()
+await page.getByRole('heading', { name: next }).waitFor(); posted('formal-quote'); await mail('Project location: London, UK')
 const done = await text('dialog[open]')
-for (const want of ['48 hours', 'CAD render', 'London, UK', '200 × 300 cm', '100-Knot, 80% wool, 20% silk', 'Estimated retail guide', 'Designer or architect', 'trade rate', 'moodboard.png', 'nothing was sent']) assert.ok(done.includes(want), `confirmation lacks ${want}`)
+for (const want of ['48 hours', 'CAD render', 'London, UK', '200 × 300 cm', '100-Knot, 80% wool, 20% silk', 'Estimated retail guide', 'Designer or architect', 'trade rate', 'moodboard.png']) assert.ok(done.includes(want), `confirmation lacks ${want}`)
 await shot('done'); await page.keyboard.press('Escape')
 
 await page.locator('#swatches').getByRole('button', { name: 'Request a Swatch Kit' }).click(); await page.waitForTimeout(300)
 assert.ok((await text('dialog[open]')).includes('Tell us about your project and we will be in touch personally.'), 'swatch note'); await page.waitForTimeout(300); await shot('swatch')
 await pick('sample', '2×2 ft')
 await page.getByRole('button', { name: 'Request swatch kit', exact: true }).last().click(); assert.match(await text('dialog[open]'), /Enter a street address/)
-for (const [k, v] of Object.entries({ name: 'Example Name', address: '1 Example Street', city: 'London', postcode: 'AB1 2CD', country: 'UK' })) await page.fill(`#swatch-${k}`, v)
+for (const [k, v] of Object.entries({ name: 'Example Name', email: 'name@example.com', address: '1 Example Street', city: 'London', postcode: 'AB1 2CD', country: 'UK' })) await page.fill(`#swatch-${k}`, v)
 await page.locator('dialog[open] button[type=submit]').click()
-await page.getByText('Your swatch kit request is complete').waitFor()
+await page.getByRole('heading', { name: next }).waitFor(); posted('swatch-kit'); await mail('Deliver to: 1 Example Street, London AB1 2CD, UK')
 const kit = await text('dialog[open]')
 assert.ok(!kit.includes('48 hours'), 'no kit delivery promise')
-for (const want of ['2×2 ft', 'London AB1 2CD', 'be in touch personally', 'nothing was sent']) assert.ok(kit.includes(want), `swatch confirmation lacks ${want}`)
+for (const want of ['2×2 ft', 'London AB1 2CD', 'be in touch personally']) assert.ok(kit.includes(want), `swatch confirmation lacks ${want}`)
 await page.keyboard.press('Escape'); assert.equal(await page.locator('dialog[open]').count(), 0)
 
 await page.getByRole('button', { name: 'Join' }).click(); assert.match(await text('footer'), /Enter an email/)
-await page.fill('#list-email', 'name@example.com'); await page.getByRole('button', { name: 'Join' }).click(); assert.match(await text('footer'), /was not saved/)
+await page.fill('#list-email', 'name@example.com'); await page.getByRole('button', { name: 'Join' }).click(); await page.waitForTimeout(300); assert.match(await text('footer'), netlify ? /is on the list/ : /One last step/); posted('trade-list')
 
 for (const id of ['materials', 'process', 'swatches', 'trade']) { await to(`#${id}`); await shot(id) }
 await to('footer'); await shot('footer')
@@ -106,7 +133,7 @@ const scripts = await page.locator('script[src]').evaluateAll((s) => s.map((x) =
 const code = await Promise.all([...new Set([...scripts, ...loaded])].map((u) => fetch(u).then((r) => r.text())))
 const html = [await page.content(), ...code].join('\n')
 for (const word of [/tradeMultiplier/, /tradeDiscount/, /\blanded\b/i, /\bfactory (cost|rate|price)/i, /\bFOB\b/, /wholesale/i, /\d+% (off|less than|below) retail/, /INTERNAL_BREAKDOWN/, /ATELIER/, /Woven to Order/i, /REDACTED/, /in preparation/i, /out of stock/i]) assert.ok(!word.test(html), `page contains ${word}`)
-assert.ok(html.includes('NPREX6016439360140NPTEPC'), 'REX number')
+assert.ok(!/\bREX\b|preferential origin|to be added/i.test(await text('body')), 'unconfirmed details stay off the page')
 await page.reload(); await page.waitForSelector('h1')
 assert.equal(await page.inputValue('#studio-length'), '300', 'spec is remembered')
 assert.deepEqual(problems, [])

@@ -9,6 +9,7 @@ import { SideInput } from './SideInput'
 import { useAtelier, type FormTab } from '../state/atelier'
 import { clear, load, save } from '../state/storage'
 import { Choice } from './Choice'
+import { EmailInstead } from './EmailInstead'
 import { FileDrop } from './FileDrop'
 import { Drawer } from './Drawer'
 import { RugThumb } from './RugThumb'
@@ -49,15 +50,7 @@ export function InquiryDialog() {
   }
   const close = () => { closeForm(); setReceipt(null); setStatus('idle'); setErrors({}) }
 
-  const submit = async (e: FormEvent) => {
-    e.preventDefault()
-    const found: Errors = {}
-    for (const [key, message] of required[tab]) if (!String(draft[key]).trim()) found[key] = message
-    if (!found.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(draft.email.trim())) found.email = 'Enter an email like name@studio.com'
-    setErrors(found)
-    const first = required[tab].find(([k]) => found[k])
-    if (first) { document.getElementById(`${tab}-${first[0]}`)?.focus(); return }
-
+  const collect = () => {
     const trade = draft.role !== roles[2]
     const rows: [string, string][] = tab === 'swatch'
       ? [['Name', draft.name], ['Studio', draft.studio], ['Samples', `${draft.sample}, ${draft.quality === 'Both' ? '60-Knot and 100-Knot' : draft.quality}`], ['Colour pom box', draft.poms ? 'Yes' : 'No'], ['Deliver to', [draft.address, `${draft.city} ${draft.postcode}`.trim(), draft.country].join('\n')]]
@@ -68,14 +61,25 @@ export function InquiryDialog() {
           ['Estimated retail guide', guideLabel(spec, currency)],
           ['Notes', draft.notes], ['Files', files.map((f) => f.name).join(', ')],
         ]
-    const filled = rows.map(([k, v]) => [k, v.trim()] as [string, string]).filter(([, v]) => v)
+    return rows.map(([k, v]) => [k, v.trim()] as [string, string]).filter(([, v]) => v)
+  }
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault()
+    const found: Errors = {}
+    for (const [key, message] of required[tab]) if (!String(draft[key]).trim()) found[key] = message
+    if (!found.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(draft.email.trim())) found.email = 'Enter an email like name@studio.com'
+    setErrors(found)
+    const first = required[tab].find(([k]) => found[k])
+    if (first) { document.getElementById(`${tab}-${first[0]}`)?.focus(); return }
+
+    const filled = collect()
     setStatus('sending')
     try {
       const delivery = await submitInquiry(
-        { form: tab === 'swatch' ? 'Swatch kit request' : 'Formal quote request', email: draft.email.trim(), ...Object.fromEntries(filled), ...(tab === 'brief' && { 'Exchange rates from': fx.asOf }) },
-        tab === 'brief' ? files : [],
+        tab, draft.email.trim(), tab === 'brief' ? [...filled, ['Exchange rates from', fx.asOf]] : filled, tab === 'brief' ? files : [],
       )
-      setReceipt({ tab, delivery, email: draft.email.trim(), trade, rows: filled })
+      setReceipt({ tab, delivery, email: draft.email.trim(), trade: draft.role !== roles[2], rows: filled })
       setStatus('idle')
       if (delivery === 'sent') { setDraft(blank); clear(DRAFT); setFiles([]) }
     } catch (error) {
@@ -152,7 +156,12 @@ export function InquiryDialog() {
                   <FileDrop files={files} onChange={setFiles} />
                 </>
               )}
-              {status === 'failed' && <p role="alert" className="border border-[#a33a24] px-4 py-3 text-[15px]">This didn’t send. Everything you typed is still here, so please try again in a moment.</p>}
+              {status === 'failed' && (
+                <div className="border border-[#a33a24] px-4 py-4 text-[15px]">
+                  <p role="alert">This didn’t send. Everything you typed is still here, so please try again in a moment, or send it from your own email{tab === 'brief' && files.length > 0 ? ' and attach your files' : ''}.</p>
+                  <EmailInstead id={tab} email={draft.email.trim()} rows={collect()} />
+                </div>
+              )}
               <button type="submit" disabled={status === 'sending'} className="btn w-full">{status === 'sending' ? 'Sending…' : tab === 'swatch' ? 'Request swatch kit' : 'Request formal quote'}</button>
             </form>
           </>
@@ -181,21 +190,18 @@ function SpecCard({ fromStudio, onEdit }: { fromStudio: boolean; onEdit: () => v
 }
 
 function Confirmation({ receipt, onClose }: { receipt: Receipt; onClose: () => void }) {
-  const sent = receipt.delivery === 'sent', brief = receipt.tab === 'brief'
+  const sent = receipt.delivery === 'sent', hasFiles = receipt.rows.some(([k]) => k === 'Files'), brief = receipt.tab === 'brief'
   return (
     <div data-receipt="" tabIndex={-1} className="outline-none">
-      <h2 id="inquiry-title" className="text-[2.5rem]">{brief ? 'Your quote request is complete' : 'Your swatch kit request is complete'}</h2>
+      <h2 id="inquiry-title" className="text-[2.5rem]">{!sent ? 'One last step' : brief ? 'Your quote request is complete' : 'Your swatch kit request is complete'}</h2>
       <p className="mt-4 max-w-[46ch] text-[17px] leading-relaxed">
+        {!sent && <>Send your request from your own email to finish. The details below are already written in the message{hasFiles ? ', so you only need to attach your files' : ''}. </>}
         {brief
           ? <>We’ll reply to <strong className="font-medium">{receipt.email}</strong> within {site.responseHours} hours with a CAD render of your rug at exact scale and your formal quotation{receipt.trade ? ', including your trade rate once we have verified your practice' : ''}.</>
           : !site.swatchKits.showDispatch ? <>We’ll be in touch personally at <strong className="font-medium">{receipt.email}</strong> about your samples.</>
           : <>We’ll reply to <strong className="font-medium">{receipt.email}</strong> within {site.responseHours} hours to confirm your samples and delivery.</>}
       </p>
-      {!sent && (
-        <p role="status" className="mt-5 border border-ink px-4 py-3 text-[15px] leading-relaxed">
-          Preview only: this form isn’t connected to an inbox yet, so nothing was sent.
-        </p>
-      )}
+      {!sent && <EmailInstead id={receipt.tab} email={receipt.email} rows={receipt.rows} />}
       <dl className="mt-8 border-b border-line">
         {receipt.rows.map(([k, v]) => (
           <div key={k} className="grid grid-cols-[8.5rem_minmax(0,1fr)] gap-4 border-t border-line py-3 text-[15px]">
@@ -204,7 +210,7 @@ function Confirmation({ receipt, onClose }: { receipt: Receipt; onClose: () => v
           </div>
         ))}
       </dl>
-      <button type="button" onClick={onClose} className="btn mt-8 w-full">Back to the site</button>
+      <button type="button" onClick={onClose} className={`${sent ? 'btn' : 'btn-light'} mt-8 w-full`}>Back to the site</button>
     </div>
   )
 }

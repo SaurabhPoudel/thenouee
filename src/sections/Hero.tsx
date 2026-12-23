@@ -13,7 +13,7 @@ export function Hero() {
       <section id="top" className="relative h-svh min-h-[600px] overflow-hidden bg-[#d9cfc2]">
         <picture>
           <source media="(min-aspect-ratio: 1/1)" srcSet={wide} />
-          <img src={tall} alt="A pale hand-knotted rug on an oak floor, in a sunlit plaster room." className="absolute inset-0 h-full w-full object-cover object-[34%_100%] [@media(min-aspect-ratio:1/1)]:object-[30%_70%]" />
+          <img src={tall} fetchPriority="high" alt="A pale hand-knotted rug on an oak floor, in a sunlit plaster room." className="absolute inset-0 h-full w-full object-cover object-[34%_100%] [@media(min-aspect-ratio:1/1)]:object-[30%_70%]" />
         </picture>
         <div className="relative flex h-full flex-col px-[clamp(20px,7.6vw,150px)] pb-9 pt-[max(112px,15svh)] [@media(min-aspect-ratio:1/1)]:justify-center [@media(min-aspect-ratio:1/1)]:pb-[7svh] [@media(min-aspect-ratio:1/1)]:pt-[72px]">
           <div className="w-[min(62vw,340px)] [@media(min-aspect-ratio:1/1)]:w-[clamp(250px,26.8vw,520px)]">

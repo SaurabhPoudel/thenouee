@@ -122,6 +122,7 @@ export function RugViewer() {
               className={`absolute inset-0 h-full w-full touch-pan-y transition-opacity duration-300 focus-visible:-outline-offset-4 ${inRoom ? '' : 'cursor-grab active:cursor-grabbing'} ${state === 'ready' && !cutting ? 'opacity-100' : 'opacity-0'}`}
               style={inRoom ? { maskImage: `url(${roomMask})`, maskSize: 'cover', maskPosition: '50% 80%' } : undefined}
             />
+            {state === 'loading' && <div role="status" aria-label="Weaving your rug" className="thread absolute left-1/2 top-[72%] w-28 -translate-x-1/2" style={{ position: 'absolute' }} />}
             <div ref={labels} aria-hidden="true" className={`pointer-events-none absolute inset-0 text-sm text-ink transition-opacity duration-300 ${shown === 'plan' && view === 'plan' && state === 'ready' ? 'opacity-100 delay-500' : 'opacity-0'}`}>
               <span data-edge="length" className="tnum absolute left-0 top-0 whitespace-nowrap">{Math.round(spec.lengthCm)} cm</span>
               <span data-edge="width" className="tnum absolute left-0 top-0 whitespace-nowrap">{Math.round(spec.widthCm)} cm</span>

@@ -1,9 +1,9 @@
 import { useState, type FormEvent } from 'react'
 import { Logo } from '../components/Logo'
 import { site } from '../config/site'
-import { submitInquiry } from '../lib/submit'
+import { mailLink, submitInquiry } from '../lib/submit'
 
-type State = 'idle' | 'sending' | 'sent' | 'not-connected' | 'failed' | 'invalid'
+type State = 'idle' | 'sending' | 'sent' | 'email' | 'failed' | 'invalid'
 const { hsWool, hsSilk, rex } = site.compliance
 
 export function Footer() {
@@ -12,12 +12,16 @@ export function Footer() {
       <div className="md:grid md:grid-cols-12 md:gap-x-6">
         <div className="md:col-span-5"><TradeList /></div>
         <div className="mt-20 grid gap-10 sm:grid-cols-3 md:col-span-6 md:col-start-7 md:mt-3">
+          <div className="sm:col-span-3">
+            <h3 className="font-sans text-[15px] font-normal">Write to us</h3>
+            <a href={`mailto:${site.email}`} className="lead mt-2 inline-block underline decoration-bronze decoration-1 underline-offset-[7px] hover:decoration-ink">{site.email}</a>
+          </div>
           {site.offices.map((o) => {
             const lines = [o.address, o.phone, o.email].filter(Boolean)
-            return (
+            return lines.length > 0 && (
               <div key={o.name}>
                 <h3 className="font-sans text-[15px] font-normal">{o.name}</h3>
-                <p className="mt-2 whitespace-pre-line text-muted">{lines.length ? lines.join('\n') : 'Contact details to be added'}</p>
+                <p className="mt-2 whitespace-pre-line text-muted">{lines.join('\n')}</p>
               </div>
             )
           })}
@@ -28,7 +32,7 @@ export function Footer() {
         <p className="md:col-span-5">{site.brandLine}</p>
         <div className="mt-8 grid gap-3 text-[14px] text-muted [overflow-wrap:anywhere] md:col-span-6 md:col-start-7 md:mt-0">
           <p>Every rug is made to order. Guide prices include delivery and exclude import VAT and sales tax. Your formal quotation confirms the final price.</p>
-          <p>HS {hsWool} for wool and HS {hsSilk} for mostly silk pile. EU preferential origin, REX {rex}. UK DCTS eligible. AZO-free, REACH-compliant dyes.</p>
+          <p>HS {hsWool} for wool and HS {hsSilk} for mostly silk pile. {rex && `EU preferential origin, REX ${rex}. `}UK DCTS eligible. AZO-free, REACH-compliant dyes.</p>
           <p>Pictures are digital visualisations. Each rug is knotted by hand and will differ in tone and line.</p>
         </div>
       </div>
@@ -43,7 +47,7 @@ function TradeList() {
     e.preventDefault()
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) { setState('invalid'); document.getElementById('list-email')?.focus(); return }
     setState('sending')
-    try { setState(await submitInquiry({ form: 'Trade list', email: email.trim() }, [])) } catch (error) { console.error(error); setState('failed') }
+    try { setState(await submitInquiry('list', email.trim())) } catch (error) { console.error(error); setState('failed') }
   }
   return (
     <>
@@ -58,8 +62,8 @@ function TradeList() {
           </div>
           <p id="list-status" role="status" className="mt-3 min-h-6 text-[14px]">
             {state === 'invalid' && <span className="text-[#a33a24]">Enter an email like name@studio.com</span>}
-            {state === 'failed' && <span className="text-[#a33a24]">This didn’t send. Please try again in a moment.</span>}
-            {state === 'not-connected' && 'Preview only: this form isn’t connected yet, so your email was not saved.'}
+            {state === 'failed' && <span className="text-[#a33a24]">This didn’t send. Please try again in a moment, or <a href={mailLink('list', email.trim())} className="underline underline-offset-4">send it by email</a>.</span>}
+            {state === 'email' && <a href={mailLink('list', email.trim())} className="underline underline-offset-4">One last step: send us the request by email</a>}
           </p>
         </form>
       )}

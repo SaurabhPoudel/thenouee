@@ -15,7 +15,7 @@ export function FileDrop({ files, onChange }: { files: File[]; onChange: (f: Fil
     let issue = ''
     for (const f of list ?? []) {
       if (!f.type.startsWith('image/') && f.type !== 'application/pdf') issue = `${f.name} is not an image or a PDF.`
-      else if (f.size > maxMb * 1e6) issue = `${f.name} is larger than ${maxMb} MB.`
+      else if (next.reduce((sum, x) => sum + x.size, f.size) > maxMb * 1e6) issue = `${f.name} would take your files over ${maxMb} MB in total.`
       else if (next.length >= maxFiles) issue = `You can attach up to ${maxFiles} files.`
       else if (!next.some((x) => x.name === f.name && x.size === f.size)) next.push(f)
     }
@@ -33,7 +33,7 @@ export function FileDrop({ files, onChange }: { files: File[]; onChange: (f: Fil
         className={`relative block border border-dashed px-5 py-7 text-center transition-colors has-focus-visible:outline-2 has-focus-visible:outline-ink ${over ? 'border-ink bg-white' : 'border-[#a9a297] hover:border-ink'}`}
       >
         <span className="block text-[15px] font-medium">Add a room photo or moodboard</span>
-        <span className="mt-1 block text-sm text-muted">Drop files here or browse. Images or PDF, up to {maxMb} MB each.</span>
+        <span className="mt-1 block text-sm text-muted">Drop files here or browse. Images or PDF, up to {maxMb} MB in total.</span>
         <input ref={input} id="brief-files" type="file" multiple accept={accept} onChange={(e) => add(e.target.files)} className="absolute inset-0 cursor-pointer opacity-0" />
       </label>
       {problem && <p role="alert" className="mt-2 text-sm text-[#a33a24]">{problem}</p>}

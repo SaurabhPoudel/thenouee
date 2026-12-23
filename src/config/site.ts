@@ -3,7 +3,10 @@ export const site = {
   brandName: 'Nouée',
   brandLine: 'Bespoke Hand-Knotted Rugs',
 
-  /** Printed in the footer. Leave a field empty and the page says the details are still to come. */
+  /** Where enquiries go. Also printed in the footer. */
+  email: 'info@thenouee.com',
+
+  /** Printed in the footer once an office has an address, phone or email. */
   offices: [
     { name: 'Kathmandu workshop', address: '', phone: '', email: '' },
     { name: 'London trade desk', address: '', phone: '', email: '' },
@@ -11,8 +14,9 @@ export const site = {
   ],
 
   /**
-   * Where the forms are sent, as a multipart POST.
-   * While this is empty nothing is delivered, and the confirmation says so.
+   * On Netlify the forms are handled by Netlify Forms, so this stays empty.
+   * On another host, set the URL of a form service that accepts a multipart POST.
+   * With neither, the visitor is asked to send the finished request by email.
    */
   formEndpoint: '',
 
@@ -25,9 +29,9 @@ export const site = {
 
   responseHours: 48,
   leadTimeWeeks: { min: 6, max: 10 },
-  /** Origin and safety details printed on the page. */
-  compliance: { hsWool: '5701.10', hsSilk: '5701.90', rex: 'NPREX6016439360140NPTEPC' },
-  upload: { maxFiles: 5, maxMb: 10, accept: 'image/*,.pdf' },
+  /** Customs details printed on the page. While `rex` (the exporter's registered number) is empty, the page says nothing about EU preferential origin. */
+  compliance: { hsWool: '5701.10', hsSilk: '5701.90', rex: '' },
+  upload: { maxFiles: 5, maxMb: 7, accept: 'image/*,.pdf' },
 } as const
 
 /** Smallest and largest side accepted by the custom size inputs, in cm. */
