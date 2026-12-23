@@ -1,0 +1,60 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-ground: #f7f5f0;
+  --color-stone: #efece6;
+  --color-ink: #1c1b19;
+  --color-muted: #6b665e;
+  --color-line: #dcd7ce;
+  --color-bronze: #8c6a4e;
+  --font-serif: 'Cormorant Garamond', 'Iowan Old Style', Georgia, serif;
+  --font-sans: Inter, 'Helvetica Neue', Arial, sans-serif;
+}
+
+/* Serif for titles and leads, sans for everything you read or use. */
+@layer base {
+  html { color-scheme: light; scroll-behavior: smooth; background: var(--color-ground); }
+  body { @apply bg-ground font-sans text-[15px] leading-[1.6] text-ink antialiased; overflow-x: clip; }
+  h1, h2, h3 { font-family: var(--font-serif); font-weight: 500; font-variant-numeric: lining-nums; text-wrap: balance; }
+  h2 { font-size: clamp(2.6rem, 1.6rem + 3.4vw, 5.2rem); line-height: 0.98; letter-spacing: -0.02em; }
+  p { text-wrap: pretty; }
+  .font-serif { font-variant-numeric: lining-nums; }
+  button, summary, label { cursor: pointer; }
+  strong { font-weight: 500; }
+  :focus-visible { outline: 1.5px solid var(--color-ink); outline-offset: 4px; }
+  ::selection { background: var(--color-ink); color: var(--color-ground); }
+  dialog::backdrop { background: rgb(247 245 240 / 0.78); }
+  input[type='number'] { appearance: textfield; }
+  input::-webkit-inner-spin-button { display: none; }
+}
+
+@utility gutter { padding-inline: clamp(20px, 3.4vw, 60px); }
+@utility lead { font-family: var(--font-serif); font-weight: 500; font-size: clamp(1.6rem, 1.3rem + 0.95vw, 2.15rem); line-height: 1.2; letter-spacing: -0.008em; font-variant-numeric: lining-nums; }
+@utility figure { font-family: var(--font-serif); font-weight: 500; font-variant-numeric: lining-nums tabular-nums; font-size: 3.3rem; line-height: 1; letter-spacing: -0.015em; }
+@utility link { @apply inline-flex min-h-11 items-center text-left underline decoration-bronze decoration-1 underline-offset-[7px] transition-colors duration-300 hover:decoration-ink; }
+@utility btn { @apply inline-flex min-h-13 items-center justify-center bg-ink px-8 text-center text-ground transition-opacity duration-300 hover:opacity-80 disabled:opacity-50; }
+@utility btn-light { @apply inline-flex min-h-13 items-center justify-center border border-ink bg-ground px-8 text-center text-ink transition-colors duration-300 hover:bg-ink hover:text-ground; }
+@utility field { @apply block min-h-12 w-full border-b border-[#8f8a81] bg-transparent py-2 text-[16px] text-ink placeholder:text-[#77726a] focus:border-ink focus:outline-none; box-shadow: none; }
+@utility tnum { font-variant-numeric: lining-nums tabular-nums; }
+.field:focus { box-shadow: 0 1px 0 var(--color-ink); }
+
+.slider { appearance: none; display: block; width: 100%; height: 44px; background: none; cursor: pointer; }
+.slider::-webkit-slider-runnable-track { height: 1px; background: var(--color-ink); }
+.slider::-moz-range-track { height: 1px; background: var(--color-ink); }
+.slider::-webkit-slider-thumb { appearance: none; width: 17px; height: 17px; margin-top: -8px; border-radius: 50%; background: var(--color-ink); }
+.slider::-moz-range-thumb { width: 17px; height: 17px; border: 0; border-radius: 50%; background: var(--color-ink); }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, ::before, ::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+}
+
+/* Drawers slide in, and the page behind them softens. */
+.drawer { opacity: 0; transform: translateX(28px); transition: opacity 320ms, transform 420ms cubic-bezier(0.2, 0.7, 0.2, 1), overlay 420ms allow-discrete, display 420ms allow-discrete; }
+.drawer[open] { opacity: 1; transform: none; }
+.drawer::backdrop { opacity: 0; transition: opacity 320ms, overlay 420ms allow-discrete, display 420ms allow-discrete; }
+.drawer[open]::backdrop { opacity: 1; }
+@starting-style {
+  .drawer[open] { opacity: 0; transform: translateX(28px); }
+  .drawer[open]::backdrop { opacity: 0; }
+}

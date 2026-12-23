@@ -1,0 +1,114 @@
+// Walks through the built site in a real browser. Usage: npm run build, npm run preview, then npm test -- [desktop|tablet|phone]
+import { chromium } from 'playwright-core'
+import assert from 'node:assert/strict'
+
+const sizes = { desktop: [1440, 900], tablet: [820, 1100], phone: [390, 844] }
+const name = process.argv[2] ?? 'desktop', out = process.env.OUT, wait = Number(process.env.WAIT ?? 2500)
+const [width, height] = sizes[name]
+const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] })
+const page = await browser.newPage({ viewport: { width, height }, hasTouch: name !== 'desktop', reducedMotion: process.env.MOTION ? 'no-preference' : 'reduce' })
+const problems = []
+page.on('pageerror', (e) => problems.push(String(e)))
+page.on('console', (m) => m.type() === 'error' && problems.push(m.text()))
+const loaded = []
+page.on('response', (r) => { if (r.url().startsWith('http') && /\.js(\?|$)/.test(r.url())) loaded.push(r.url()) })
+page.setDefaultTimeout(30000)
+const shot = async (n, o = {}) => out && page.screenshot({ path: `${out}/${name}-${n}.jpg`, type: 'jpeg', quality: 80, ...o })
+const pick = (group, value) => page.locator(`input[name="${group}"][value="${value}"]`).check({ force: true })
+const text = async (sel) => (await page.locator(sel).innerText()).replace(/\s+/g, ' ')
+const to = async (sel) => { await page.locator(sel).evaluate((e) => e.scrollIntoView()); await page.waitForTimeout(300) }
+const wide = () => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
+
+const base = process.env.URL ?? 'http://localhost:4173/'
+await page.goto(base)
+await page.waitForSelector('h1'); await page.evaluate(() => document.fonts.ready)
+assert.ok((await wide()) <= 0, 'page scrolls sideways')
+await shot('hero')
+if (name === 'phone') { await page.getByRole('button', { name: 'Menu' }).click(); await shot('menu'); await page.getByRole('button', { name: 'Close', exact: true }).click() }
+
+// Every nav link leads somewhere.
+for (const href of await page.locator('header a[href^="#"], main a[href^="#"]').evaluateAll((a) => a.map((x) => x.getAttribute('href')))) assert.equal(await page.locator(href).count(), 1, `${href} is missing`)
+
+// Each piece opens with its details, and one is loaded into the studio.
+await to('#collections'); await shot('collections')
+const cards = page.locator('#collections li button')
+assert.equal(await cards.count(), 6)
+for (let i = 0; i < 6; i++) {
+  await cards.nth(i).click()
+  const t = await text('dialog[open]')
+  for (const want of ['knots per square inch', 'Wool and silk', 'Dimensions', ' cm', 'Estimated retail guide']) assert.ok(t.includes(want), `piece ${i + 1} lacks ${want}`)
+  if (i === 0) await shot('piece')
+  if (i < 5) { await page.keyboard.press('Escape'); await page.waitForSelector('dialog[open]', { state: 'detached' }) }
+}
+await page.keyboard.press('Escape'); await cards.nth(1).click()
+await page.locator('dialog[open]').getByRole('button', { name: 'Open in the Bespoke Studio' }).click()
+await page.waitForSelector('#studio canvas.opacity-100[role=img]')
+assert.match(await text('#studio'), /Rooster & Tiger/); assert.match(await text('#studio'), /70% wool, 30% silk/)
+await to('#studio .sticky'); await page.waitForTimeout(wait); await shot('room')
+await pick('view', 'macro'); await page.waitForTimeout(wait + 400); await shot('weave')
+await pick('view', 'plan'); await page.waitForTimeout(wait); await shot('plan')
+await pick('design', 'tiger'); await pick('colourway', 'charcoal'); await page.waitForTimeout(wait); await shot('plan-tiger')
+await pick('colourway', 'natural'); await pick('view', 'room')
+await page.fill('#studio-width', '200'); await page.fill('#studio-length', '300')
+assert.match(await text('#studio'), /6\.00 sqm, 64\.6 sqft/)
+// The 8 x 10 ft benchmark table, in dollars: knots, silk share, retail guide to the nearest 50. It is the only price shown.
+const amounts = async (sel) => [...new Set((await text(sel)).match(/[£€$][\d,]+/g))]
+/** The figure glides to its new value, so give a slow machine time to settle. */
+const settles = async (want, what) => { for (let i = 0; i < 80 && (await amounts('#studio')).length > 1; i++) await page.waitForTimeout(250); assert.deepEqual(await amounts('#studio'), [want], what) }
+await pick('currency-bar', 'USD'); await pick('size', '8x10')
+for (const [knots, silk, guide] of [[60, 0, '$4,700'], [60, 20, '$5,250'], [100, 0, '$5,750'], [100, 80, '$8,950'], [100, 100, '$9,750'], [100, 20, '$6,550']]) {
+  await pick('knots', knots); await page.locator('#silk').fill(String(silk)); await page.waitForTimeout(150)
+  await settles(guide, `${knots}-knot, ${silk}% silk`)
+  assert.ok((await text('#studio')).includes(silk > 50 ? 'HS 5701.90' : 'HS 5701.10'), 'customs code')
+}
+for (const want of ['Estimated Retail Guide (Custom-Made to Order)', 'Verified interior designers & architects receive preferred trade terms with their formal project quotation.', '6 to 10 weeks']) assert.ok((await text('#studio')).includes(want), `missing ${want}`)
+await page.locator('#studio').getByRole('button', { name: 'Request Formal Quote & Trade Rate' }).scrollIntoViewIfNeeded(); await page.waitForTimeout(wait); await shot('price')
+await pick('currency-bar', 'EUR'); await page.waitForTimeout(300); await settles('€6,100')
+await pick('currency-bar', 'GBP'); await page.waitForTimeout(300); await settles('£5,100')
+await page.fill('#studio-width', '200'); await page.fill('#studio-length', '300')
+await page.fill('#studio-width', '20'); assert.match(await text('#studio'), /Enter 60 to 1000 cm/); await page.locator('#studio-width').blur()
+
+await page.locator('#studio').getByRole('button', { name: 'Request Formal Quote & Trade Rate' }).click()
+assert.equal(await page.inputValue('#brief-width'), '200')
+assert.match(await text('dialog[open]'), /Tiger Relief, as drawn/)
+await page.getByRole('button', { name: 'Request formal quote', exact: true }).click()
+assert.match(await text('dialog[open]'), /Enter your email/)
+await page.fill('#brief-studio', 'Example Studio'); await page.fill('#brief-email', 'name@example.com'); await page.fill('#brief-location', 'London, UK')
+await page.setInputFiles('#brief-files', { name: 'moodboard.png', mimeType: 'image/png', buffer: Buffer.from('x') })
+await page.locator('dialog[open]').evaluate((e) => { e.scrollTop = 0 }); await shot('request')
+await page.getByRole('button', { name: 'Request formal quote', exact: true }).click()
+await page.getByText('Your quote request is complete').waitFor()
+const done = await text('dialog[open]')
+for (const want of ['48 hours', 'CAD render', 'London, UK', '200 × 300 cm', '100-Knot, 80% wool, 20% silk', 'Estimated retail guide', 'Designer or architect', 'trade rate', 'moodboard.png', 'nothing was sent']) assert.ok(done.includes(want), `confirmation lacks ${want}`)
+await shot('done'); await page.keyboard.press('Escape')
+
+await page.locator('#swatches').getByRole('button', { name: 'Request a Swatch Kit' }).click(); await page.waitForTimeout(300)
+assert.ok((await text('dialog[open]')).includes('Tell us about your project and we will be in touch personally.'), 'swatch note'); await page.waitForTimeout(300); await shot('swatch')
+await pick('sample', '2×2 ft')
+await page.getByRole('button', { name: 'Request swatch kit', exact: true }).last().click(); assert.match(await text('dialog[open]'), /Enter a street address/)
+for (const [k, v] of Object.entries({ name: 'Example Name', address: '1 Example Street', city: 'London', postcode: 'AB1 2CD', country: 'UK' })) await page.fill(`#swatch-${k}`, v)
+await page.locator('dialog[open] button[type=submit]').click()
+await page.getByText('Your swatch kit request is complete').waitFor()
+const kit = await text('dialog[open]')
+assert.ok(!kit.includes('48 hours'), 'no kit delivery promise')
+for (const want of ['2×2 ft', 'London AB1 2CD', 'be in touch personally', 'nothing was sent']) assert.ok(kit.includes(want), `swatch confirmation lacks ${want}`)
+await page.keyboard.press('Escape'); assert.equal(await page.locator('dialog[open]').count(), 0)
+
+await page.getByRole('button', { name: 'Join' }).click(); assert.match(await text('footer'), /Enter an email/)
+await page.fill('#list-email', 'name@example.com'); await page.getByRole('button', { name: 'Join' }).click(); assert.match(await text('footer'), /was not saved/)
+
+for (const id of ['materials', 'process', 'swatches', 'trade']) { await to(`#${id}`); await shot(id) }
+await to('footer'); await shot('footer')
+if (out) { await page.evaluate(() => document.querySelectorAll('img').forEach((i) => { i.loading = 'eager' })); await page.waitForTimeout(800); await shot('full', { fullPage: true, quality: 70 }) }
+assert.ok((await wide()) <= 0, 'page scrolls sideways')
+// Costs, margins and trade prices must never reach the public page or its code.
+const scripts = await page.locator('script[src]').evaluateAll((s) => s.map((x) => x.src))
+const code = await Promise.all([...new Set([...scripts, ...loaded])].map((u) => fetch(u).then((r) => r.text())))
+const html = [await page.content(), ...code].join('\n')
+for (const word of [/tradeMultiplier/, /tradeDiscount/, /\blanded\b/i, /\bfactory (cost|rate|price)/i, /\bFOB\b/, /wholesale/i, /\d+% (off|less than|below) retail/, /INTERNAL_BREAKDOWN/, /ATELIER/, /Woven to Order/i, /REDACTED/, /in preparation/i, /out of stock/i]) assert.ok(!word.test(html), `page contains ${word}`)
+assert.ok(html.includes('NPREX6016439360140NPTEPC'), 'REX number')
+await page.reload(); await page.waitForSelector('h1')
+assert.equal(await page.inputValue('#studio-length'), '300', 'spec is remembered')
+assert.deepEqual(problems, [])
+console.log(name, 'passed')
+await browser.close()
