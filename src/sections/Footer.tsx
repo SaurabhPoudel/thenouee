@@ -17,7 +17,7 @@ export function Footer() {
           <div className="sm:col-span-3">
             <h3 className="font-sans text-[15px] font-normal">Write to us</h3>
             <a href={`mailto:${site.email}`} className="lead mt-2 inline-block underline decoration-bronze decoration-1 underline-offset-[7px] hover:decoration-ink">{site.email}</a>
-            <p className="mt-4 flex gap-x-6">
+            <p className="mt-4 flex flex-wrap gap-x-6 gap-y-2">
               <button type="button" onClick={() => openForm('contact')} className="text-muted underline decoration-line underline-offset-4 hover:text-ink hover:decoration-ink">Contact us</button>
               {site.social.map((s) => <a key={s.name} href={s.url} target="_blank" rel="noopener" className="text-muted underline decoration-line underline-offset-4 hover:text-ink hover:decoration-ink">{s.name}</a>)}
             </p>

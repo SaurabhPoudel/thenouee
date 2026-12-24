@@ -8,8 +8,9 @@ export const site = {
   /** Linked from the footer, in this order. */
   social: [
     { name: 'Instagram', url: 'https://www.instagram.com/the_nouee/' },
-    // A share link. Replace it with the page's own address once it has one.
-    { name: 'Facebook', url: 'https://www.facebook.com/share/1CnkuvNFMs/' },
+    // Share links. Replace them with the pages' own addresses once known.
+    { name: 'Facebook', url: 'https://www.facebook.com/share/19rP9R8Hnm/' },
+    { name: 'Pinterest', url: 'https://pin.it/4MsDoANeE' },
   ],
 
   /** Printed in the footer once an office has an address, phone or email. */
