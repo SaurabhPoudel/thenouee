@@ -1,0 +1,5 @@
+# Everyone may read the site, including search engines and AI assistants.
+User-agent: *
+Disallow: /contact.php
+
+Sitemap: https://thenouee.com/sitemap.xml
