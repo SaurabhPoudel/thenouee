@@ -17,8 +17,10 @@ export function Hero() {
         </picture>
         <div className="relative flex h-full flex-col px-[clamp(20px,7.6vw,150px)] pb-9 pt-[max(112px,15svh)] [@media(min-aspect-ratio:1/1)]:justify-center [@media(min-aspect-ratio:1/1)]:pb-[7svh] [@media(min-aspect-ratio:1/1)]:pt-[72px]">
           <div className="w-[min(62vw,340px)] [@media(min-aspect-ratio:1/1)]:w-[clamp(250px,26.8vw,520px)]">
-            <h1 id="hero-logo"><span className="sr-only">{site.brandName}</span><Logo className="block w-full" /></h1>
-            <p className="mt-[8%] border-t border-[#8c6a4e]/60 pt-[7%] text-[clamp(1rem,1.62vw,1.95rem)] leading-tight [@media(min-aspect-ratio:1/1)]:text-[#6d4d36]">{site.brandLine}</p>
+            <h1>
+              <span id="hero-logo" className="block"><span className="sr-only">{site.brandName}: </span><Logo className="block w-full" /></span>
+              <span className="block font-sans font-normal mt-[8%] border-t border-[#8c6a4e]/60 pt-[7%] text-[clamp(1rem,1.62vw,1.95rem)] leading-tight [@media(min-aspect-ratio:1/1)]:text-[#6d4d36]">{site.brandLine}</span>
+            </h1>
           </div>
           <div className="mt-auto flex flex-wrap gap-3 [@media(min-aspect-ratio:1/1)]:mt-[5.5svh]">
             <a href="#studio" className="btn px-6">Design your rug</a>

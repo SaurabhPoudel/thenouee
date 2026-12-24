@@ -5,12 +5,12 @@ export const site = {
 
   /** Where enquiries go. Also printed in the footer. */
   email: 'info@thenouee.com',
-  /** Linked from the footer, in this order. */
+  /** Linked from the footer, in this order. `profile` marks a page's own address, which search engines are told about. */
   social: [
-    { name: 'Instagram', url: 'https://www.instagram.com/the_nouee/' },
-    // Share links. Replace them with the pages' own addresses once known.
-    { name: 'Facebook', url: 'https://www.facebook.com/share/19rP9R8Hnm/' },
-    { name: 'Pinterest', url: 'https://pin.it/4MsDoANeE' },
+    { name: 'Instagram', url: 'https://www.instagram.com/the_nouee/', profile: true },
+    // Share links. Once the pages' own addresses are known, use those and set `profile` to true.
+    { name: 'Facebook', url: 'https://www.facebook.com/share/19rP9R8Hnm/', profile: false },
+    { name: 'Pinterest', url: 'https://pin.it/4MsDoANeE', profile: false },
   ],
 
   /** Printed in the footer once an office has an address, phone or email. */

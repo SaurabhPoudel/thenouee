@@ -7,5 +7,7 @@ import '@fontsource/inter/latin-500.css'
 import './index.css'
 import { finishLoading } from './lib/loading'
 
+// The built page already holds its words, for search engines. The script draws it afresh, with the visitor's saved rug.
+document.getElementById('root')!.replaceChildren()
 createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>)
 void finishLoading()
