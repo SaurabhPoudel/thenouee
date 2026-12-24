@@ -4,7 +4,7 @@ import { sizeLimitsCm } from '../config/site'
 import type { Currency, Spec } from '../lib/types'
 import { load, save } from './storage'
 
-export type FormTab = 'swatch' | 'brief'
+export type FormTab = 'contact' | 'brief'
 
 interface Atelier {
   spec: Spec

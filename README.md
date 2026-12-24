@@ -23,7 +23,6 @@ If a send fails, the visitor is offered the same request as an email from their 
 - `email`: the address on the page. `INBOX` in `public/contact.php` is where the forms go.
 - `offices`: address, phone and email of each office. An office shows once it has one of them.
 - `formEndpoint`: the script that receives the forms.
-- `swatchKits.showDispatch`: shows or hides the dispatch note in the swatch kit form.
 
 ## Prices
 

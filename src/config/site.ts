@@ -22,13 +22,6 @@ export const site = {
   /** The script that emails the forms, public/contact.php. It has its own copy of the address above. Netlify handles the forms itself. */
   formEndpoint: '/contact.php',
 
-  /** The note in the swatch kit form. `showDispatch` swaps in the dispatch note. */
-  swatchKits: {
-    showDispatch: false,
-    dispatchNote: 'Each kit is curated to your project brief and dispatched via DHL within 5–7 days.',
-    note: 'Tell us about your project and we will be in touch personally.',
-  },
-
   responseHours: 48,
   leadTimeWeeks: { min: 6, max: 10 },
   /** Customs details printed on the page. While `rex` (the exporter's registered number) is empty, the page says nothing about EU preferential origin. */

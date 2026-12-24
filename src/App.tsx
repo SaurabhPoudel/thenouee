@@ -6,7 +6,7 @@ import { Hero } from './sections/Hero'
 import { Materials } from './sections/Materials'
 import { Process } from './sections/Process'
 import { Studio } from './sections/Studio'
-import { SwatchKit } from './sections/SwatchKit'
+import { Quote } from './sections/Quote'
 import { TradeProgram } from './sections/TradeProgram'
 import { AtelierProvider } from './state/atelier'
 
@@ -21,7 +21,7 @@ export function App() {
         <Materials />
         <Studio />
         <Process />
-        <SwatchKit />
+        <Quote />
         <TradeProgram />
       </main>
       <Footer />

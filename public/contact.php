@@ -5,7 +5,7 @@ declare(strict_types=1);
 // The message is also sent from this address, so it has to be a mailbox on this domain.
 const INBOX = 'info@thenouee.com';
 const SUBJECTS = [
-    'swatch-kit' => 'Swatch kit request',
+    'contact' => 'Message from the website',
     'formal-quote' => 'Formal quote request',
     'trade-list' => 'New trade list member',
 ];

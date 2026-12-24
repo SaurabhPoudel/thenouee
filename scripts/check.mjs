@@ -45,6 +45,13 @@ const mail = async (want) => { if (!hosted) { const h = decodeURIComponent(await
 await page.waitForSelector('#loading', { state: 'detached' })
 assert.ok((await wide()) <= 0, 'page scrolls sideways')
 await shot('hero')
+// A quote can be asked for without designing a rug.
+await page.locator('#top').getByRole('button', { name: 'Request a Quote' }).click(); await page.waitForTimeout(600); await shot('quote-open')
+assert.doesNotMatch(await text('dialog[open]'), /Estimated retail guide/)
+for (const [k, v] of Object.entries({ studio: 'Example Studio', email: 'name@example.com', location: 'Paris', notes: 'A round rug.' })) await page.fill(`#brief-${k}`, v)
+await page.getByRole('button', { name: 'Request formal quote', exact: true }).click(); await page.getByRole('heading', { name: next }).waitFor(); posted('formal-quote'); await mail('Notes: A round rug.')
+assert.match(await text('dialog[open]'), /to agree the design and size/); assert.doesNotMatch(await text('dialog[open]'), /Customs code/); await page.keyboard.press('Escape')
+await page.evaluate(() => scrollTo(0, 0)); await page.waitForTimeout(300)
 if (name === 'phone') { await page.getByRole('button', { name: 'Menu' }).click(); await shot('menu'); await page.getByRole('button', { name: 'Close', exact: true }).click() }
 
 // Every nav link leads somewhere.
@@ -92,7 +99,7 @@ await page.fill('#studio-width', '20'); assert.match(await text('#studio'), /Ent
 await page.locator('#studio').getByRole('button', { name: 'Request Formal Quote & Trade Rate' }).click()
 assert.equal(await page.inputValue('#brief-width'), '200')
 assert.match(await text('dialog[open]'), /Tiger Relief, as drawn/)
-await page.getByRole('button', { name: 'Request formal quote', exact: true }).click()
+await page.fill('#brief-email', ''); await page.getByRole('button', { name: 'Request formal quote', exact: true }).click()
 assert.match(await text('dialog[open]'), /Enter your email/)
 await page.fill('#brief-studio', 'Example Studio'); await page.fill('#brief-email', 'name@example.com'); await page.fill('#brief-location', 'London, UK')
 await page.setInputFiles('#brief-files', { name: 'moodboard.png', mimeType: 'image/png', buffer: Buffer.from('x') })
@@ -112,22 +119,18 @@ const done = await text('dialog[open]')
 for (const want of ['48 hours', 'CAD render', 'London, UK', '200 × 300 cm', '100-Knot, 80% wool, 20% silk', 'Estimated retail guide', 'Designer or architect', 'trade rate', 'moodboard.png']) assert.ok(done.includes(want), `confirmation lacks ${want}`)
 await shot('done'); await page.keyboard.press('Escape')
 
-await page.locator('#swatches').getByRole('button', { name: 'Request a Swatch Kit' }).click(); await page.waitForTimeout(300)
-assert.ok((await text('dialog[open]')).includes('Tell us about your project and we will be in touch personally.'), 'swatch note'); await page.waitForTimeout(300); await shot('swatch')
-await pick('sample', '2×2 ft')
-await page.getByRole('button', { name: 'Request swatch kit', exact: true }).last().click(); assert.match(await text('dialog[open]'), /Enter a street address/)
-for (const [k, v] of Object.entries({ name: 'Example Name', email: 'name@example.com', address: '1 Example Street', city: 'London', postcode: 'AB1 2CD', country: 'UK' })) await page.fill(`#swatch-${k}`, v)
-await page.locator('dialog[open] button[type=submit]').click()
-await page.getByRole('heading', { name: next }).waitFor(); posted('swatch-kit'); await mail('Deliver to: 1 Example Street, London AB1 2CD, UK')
-const kit = await text('dialog[open]')
-assert.ok(!kit.includes('48 hours'), 'no kit delivery promise')
-for (const want of ['2×2 ft', 'London AB1 2CD', 'be in touch personally']) assert.ok(kit.includes(want), `swatch confirmation lacks ${want}`)
+await page.locator('footer').getByRole('button', { name: 'Contact us' }).click(); await page.waitForTimeout(600); await shot('message')
+await page.getByRole('button', { name: 'Send message' }).click(); assert.match(await text('dialog[open]'), /Enter your message/)
+for (const [k, v] of Object.entries({ name: 'Example Name', email: 'name@example.com', message: 'A runner for a long hallway.' })) await page.fill(`#contact-${k}`, v)
+await page.getByRole('button', { name: 'Send message' }).click()
+await page.getByRole('heading', { name: hosted ? 'Your message is on its way' : next }).waitFor(); posted('contact'); await mail('Message: A runner for a long hallway.')
+assert.match(await text('dialog[open]'), /be in touch personally at name@example.com/); await shot('messaged')
 await page.keyboard.press('Escape'); assert.equal(await page.locator('dialog[open]').count(), 0)
 
 await page.getByRole('button', { name: 'Join' }).click(); assert.match(await text('footer'), /Enter an email/)
 await page.fill('#list-email', 'name@example.com'); await page.getByRole('button', { name: 'Join' }).click(); await page.waitForTimeout(300); assert.match(await text('footer'), hosted ? /is on the list/ : /One last step/); posted('trade-list')
 
-for (const id of ['materials', 'process', 'swatches', 'trade']) { await to(`#${id}`); await shot(id) }
+for (const id of ['materials', 'process', 'quote', 'trade']) { await to(`#${id}`); await shot(id) }
 for (const [name, url] of [['Instagram', 'https://www.instagram.com/the_nouee/'], ['Facebook', 'https://www.facebook.com/share/1CnkuvNFMs/']]) assert.equal(await page.locator('footer').getByRole('link', { name }).getAttribute('href'), url)
 await to('footer'); await shot('footer')
 if (out) { await page.evaluate(() => document.querySelectorAll('img').forEach((i) => { i.loading = 'eager' })); await page.waitForTimeout(800); await shot('full', { fullPage: true, quality: 70 }) }
@@ -136,7 +139,7 @@ assert.ok((await wide()) <= 0, 'page scrolls sideways')
 const scripts = await page.locator('script[src]').evaluateAll((s) => s.map((x) => x.src))
 const code = await Promise.all([...new Set([...scripts, ...loaded])].map((u) => fetch(u).then((r) => r.text())))
 const html = [await page.content(), ...code].join('\n')
-for (const word of [/tradeMultiplier/, /tradeDiscount/, /\blanded\b/i, /\bfactory (cost|rate|price)/i, /\bFOB\b/, /wholesale/i, /\d+% (off|less than|below) retail/, /INTERNAL_BREAKDOWN/, /ATELIER/, /Woven to Order/i, /REDACTED/, /in preparation/i, /out of stock/i]) assert.ok(!word.test(html), `page contains ${word}`)
+for (const word of [/tradeMultiplier/, /tradeDiscount/, /\blanded\b/i, /\bfactory (cost|rate|price)/i, /\bFOB\b/, /wholesale/i, /\d+% (off|less than|below) retail/, /INTERNAL_BREAKDOWN/, /ATELIER/, /Woven to Order/i, /REDACTED/, /swatch kit/i, /in preparation/i, /out of stock/i]) assert.ok(!word.test(html), `page contains ${word}`)
 assert.ok(!/\bREX\b|preferential origin|to be added/i.test(await text('body')), 'unconfirmed details stay off the page')
 await page.reload(); await page.waitForSelector('h1')
 assert.equal(await page.inputValue('#studio-length'), '300', 'spec is remembered')

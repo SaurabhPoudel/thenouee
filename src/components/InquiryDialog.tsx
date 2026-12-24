@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import kit from '../assets/nouee-kit.webp'
+import { defaultSpec } from '../config/catalogue'
 import { fx } from '../config/guide-prices'
 import { site } from '../config/site'
 import { areaLabel, hsCode, rugName, sizeLabel, specTag } from '../lib/describe'
@@ -16,18 +16,17 @@ import { RugThumb } from './RugThumb'
 
 const DRAFT = 'nouee:draft'
 const blank = {
-  name: '', studio: '', email: '', address: '', city: '', postcode: '', country: '', location: '', notes: '',
-  sample: '1×1 ft', quality: 'Both', poms: true, role: 'Designer or architect', website: '',
+  name: '', studio: '', email: '', message: '', location: '', notes: '', role: 'Designer or architect', website: '',
 }
 type Draft = typeof blank
 type Errors = Partial<Record<keyof Draft, string>>
 interface Receipt { tab: FormTab; delivery: Delivery; email: string; trade: boolean; rows: [string, string][] }
 
 const required: Record<FormTab, [keyof Draft, string][]> = {
-  swatch: [['name', 'Enter your name'], ['email', 'Enter your email'], ['address', 'Enter a street address'], ['city', 'Enter a city'], ['postcode', 'Enter a postcode'], ['country', 'Enter a country']],
+  contact: [['name', 'Enter your name'], ['email', 'Enter your email'], ['message', 'Enter your message']],
   brief: [['studio', 'Enter your studio or your name'], ['email', 'Enter your email'], ['location', 'Enter the project location']],
 }
-const tabs: { id: FormTab; name: string }[] = [{ id: 'swatch', name: 'Swatch kit' }, { id: 'brief', name: 'Formal quote' }]
+const tabs: { id: FormTab; name: string }[] = [{ id: 'brief', name: 'Formal quote' }, { id: 'contact', name: 'Contact us' }]
 
 const roles = ['Designer or architect', 'Hotel or developer', 'Private client']
 
@@ -39,7 +38,11 @@ export function InquiryDialog() {
   const [errors, setErrors] = useState<Errors>({})
   const [status, setStatus] = useState<'idle' | 'sending' | 'failed'>('idle')
   const [receipt, setReceipt] = useState<Receipt | null>(null)
-  const tab = form?.tab ?? 'swatch'
+  const tab = form?.tab ?? 'brief'
+  // Someone who has not designed a rug can still ask for a quote, in words.
+  const designed = !!form?.fromStudio || JSON.stringify(spec) !== JSON.stringify(defaultSpec)
+  const [include, setInclude] = useState(true)
+  const withRug = designed && include
 
   useEffect(() => { if (receipt) { panel.current?.closest('dialog')?.scrollTo(0, 0); panel.current?.querySelector<HTMLElement>('[data-receipt]')?.focus({ preventScroll: true }) } }, [receipt])
 
@@ -50,15 +53,19 @@ export function InquiryDialog() {
   }
   const close = () => { closeForm(); setReceipt(null); setStatus('idle'); setErrors({}) }
 
+  const toStudio = () => { close(); requestAnimationFrame(() => document.getElementById('studio-rug')?.scrollIntoView()) }
+
   const collect = () => {
     const trade = draft.role !== roles[2]
-    const rows: [string, string][] = tab === 'swatch'
-      ? [['Name', draft.name], ['Studio', draft.studio], ['Samples', `${draft.sample}, ${draft.quality === 'Both' ? '60-Knot and 100-Knot' : draft.quality}`], ['Colour pom box', draft.poms ? 'Yes' : 'No'], ['Deliver to', [draft.address, `${draft.city} ${draft.postcode}`.trim(), draft.country].join('\n')]]
+    const rows: [string, string][] = tab === 'contact'
+      ? [['Name', draft.name], ['Studio', draft.studio], ['Message', draft.message]]
       : [
           ['Quote for', draft.role], ['Studio', draft.studio], ['Website', trade ? draft.website : ''], ['Project location', draft.location],
-          ['Rug', rugName(spec)], ['Quality', specTag(spec)],
-          ['Size', sizeLabel(spec)], ['Area', areaLabel(spec)], ['Customs code', `HS ${hsCode(spec.silkPct)}`],
-          ['Estimated retail guide', guideLabel(spec, currency)],
+          ...(withRug ? [
+            ['Rug', rugName(spec)], ['Quality', specTag(spec)],
+            ['Size', sizeLabel(spec)], ['Area', areaLabel(spec)], ['Customs code', `HS ${hsCode(spec.silkPct)}`],
+            ['Estimated retail guide', guideLabel(spec, currency)],
+          ] as [string, string][] : []),
           ['Notes', draft.notes], ['Files', files.map((f) => f.name).join(', ')],
         ]
     return rows.map(([k, v]) => [k, v.trim()] as [string, string]).filter(([, v]) => v)
@@ -77,7 +84,7 @@ export function InquiryDialog() {
     setStatus('sending')
     try {
       const delivery = await submitInquiry(
-        tab, draft.email.trim(), tab === 'brief' ? [...filled, ['Exchange rates from', fx.asOf]] : filled, tab === 'brief' ? files : [],
+        tab, draft.email.trim(), tab === 'brief' && withRug ? [...filled, ['Exchange rates from', fx.asOf]] : filled, tab === 'brief' ? files : [],
       )
       setReceipt({ tab, delivery, email: draft.email.trim(), trade: draft.role !== roles[2], rows: filled })
       setStatus('idle')
@@ -88,7 +95,7 @@ export function InquiryDialog() {
     }
   }
 
-  const input = (key: 'name' | 'studio' | 'email' | 'address' | 'city' | 'postcode' | 'country' | 'location' | 'notes' | 'website', label: string, more: { type?: string; auto?: string; rows?: number; optional?: boolean; hint?: string } = {}) => {
+  const input = (key: 'name' | 'studio' | 'email' | 'message' | 'location' | 'notes' | 'website', label: string, more: { type?: string; auto?: string; rows?: number; optional?: boolean; hint?: string } = {}) => {
     const id = `${tab}-${key}`
     const props = {
       id, name: key, value: draft[key], autoComplete: more.auto, placeholder: more.hint, 'aria-invalid': !!errors[key],
@@ -109,11 +116,11 @@ export function InquiryDialog() {
       <div ref={panel}>
         {receipt ? <Confirmation receipt={receipt} onClose={close} /> : (
           <>
-            <h2 id="inquiry-title" className="text-[2.5rem]">{tab === 'swatch' ? 'Request a swatch kit' : 'Request a formal quote'}</h2>
+            <h2 id="inquiry-title" className="text-[2.5rem]">{tab === 'contact' ? 'Contact us' : 'Request a formal quote'}</h2>
             <div role="tablist" aria-label="Form" className="mt-6 grid grid-cols-2 border-b border-line"
               onKeyDown={(e) => {
                 if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
-                const next = tab === 'swatch' ? 'brief' : 'swatch'
+                const next = tab === 'contact' ? 'brief' : 'contact'
                 openForm(next, form?.fromStudio); setErrors({}); document.getElementById(`tab-${next}`)?.focus()
               }}>
               {tabs.map((t) => (
@@ -123,36 +130,37 @@ export function InquiryDialog() {
               ))}
             </div>
             <form id="inquiry-panel" role="tabpanel" aria-labelledby={`tab-${tab}`} noValidate onSubmit={submit} className="mt-7 grid gap-6">
-              {tab === 'swatch' ? (
+              {tab === 'contact' ? (
                 <>
-                  <img src={kit} alt="" className="aspect-[5/2] w-full bg-stone object-cover object-[50%_42%]" />
-                  <p className="-mt-3 text-[14px] text-muted">For illustration. The contents of your kit will differ.</p>
-                  <p className="text-[15px] leading-relaxed text-muted">Hand-knotted samples in the real yarn, so you can check the pile, the sheen and the colour in your own light.</p>
-                  <p className="text-[15px] leading-relaxed">{site.swatchKits.showDispatch ? site.swatchKits.dispatchNote : site.swatchKits.note}</p>
-                  <Choice name="sample" legend="Sample size" options={['1×1 ft', '2×2 ft']} value={draft.sample} onChange={(sample) => set({ sample })} className="grid grid-cols-2 gap-2" render={pill} />
-                  <Choice name="quality" legend="Knot quality" options={['60-Knot', '100-Knot', 'Both']} value={draft.quality} onChange={(quality) => set({ quality })} className="grid grid-cols-3 gap-2" render={pill} />
-                  <label className="flex min-h-11 items-center gap-3 text-[15px]">
-                    <input id="swatch-poms" type="checkbox" checked={draft.poms} onChange={(e) => set({ poms: e.target.checked })} className="h-5 w-5 accent-ink" />
-                    Include the colour pom box
-                  </label>
+                  <p className="text-[15px] leading-relaxed">Tell us about your project and we will be in touch personally.</p>
                   <div className="grid gap-6 sm:grid-cols-2">{input('name', 'Name', { auto: 'name' })}{input('studio', 'Studio', { auto: 'organization', optional: true })}</div>
                   {input('email', 'Email', { type: 'email', auto: 'email' })}
-                  {input('address', 'Street address', { rows: 2, auto: 'street-address' })}
-                  <div className="grid gap-6 sm:grid-cols-2">{input('city', 'City', { auto: 'address-level2' })}{input('postcode', 'Postcode or ZIP', { auto: 'postal-code' })}</div>
-                  {input('country', 'Country', { auto: 'country-name' })}
+                  {input('message', 'Message', { rows: 6, hint: 'The room, the size, the timing, or a question' })}
                 </>
               ) : (
                 <>
-                  <SpecCard fromStudio={!!form?.fromStudio} onEdit={() => { close(); requestAnimationFrame(() => document.getElementById('studio-rug')?.scrollIntoView()) }} />
-                  <div className="grid grid-cols-2 gap-2">
-                    <SideInput id="brief-width" label="Width, cm" value={spec.widthCm} onChange={(widthCm) => setSpec({ widthCm })} />
-                    <SideInput id="brief-length" label="Length, cm" value={spec.lengthCm} onChange={(lengthCm) => setSpec({ lengthCm })} />
-                  </div>
+                  {designed ? (
+                    <label className="flex min-h-11 items-center gap-3 text-[15px]">
+                      <input id="brief-rug" type="checkbox" checked={include} onChange={(e) => setInclude(e.target.checked)} className="h-5 w-5 accent-ink" />
+                      Include the rug I designed in the studio
+                    </label>
+                  ) : (
+                    <p className="text-[15px] leading-relaxed">Describe the rug you have in mind, or <button type="button" onClick={toStudio} className="underline underline-offset-4">design it in the studio</button> first.</p>
+                  )}
+                  {withRug && (
+                    <>
+                      <SpecCard onEdit={toStudio} />
+                      <div className="grid grid-cols-2 gap-2">
+                        <SideInput id="brief-width" label="Width, cm" value={spec.widthCm} onChange={(widthCm) => setSpec({ widthCm })} />
+                        <SideInput id="brief-length" label="Length, cm" value={spec.lengthCm} onChange={(lengthCm) => setSpec({ lengthCm })} />
+                      </div>
+                    </>
+                  )}
                   <Choice name="role" legend="The quote is for a" options={roles} value={draft.role} onChange={(role) => set({ role })} className="grid gap-x-2 sm:grid-cols-3" render={pill} />
                   <div className="grid gap-6 sm:grid-cols-2">{input('studio', draft.role === roles[2] ? 'Your name' : 'Studio name', { auto: draft.role === roles[2] ? 'name' : 'organization' })}{input('email', 'Email', { type: 'email', auto: 'email' })}</div>
                   {draft.role !== roles[2] && input('website', 'Studio website, to verify your trade rate', { type: 'url', auto: 'url', optional: true })}
                   {input('location', 'Project location', { hint: 'City and country' })}
-                  {input('notes', 'Notes', { rows: 4, optional: true, hint: 'Colour references, install date, anything unusual about the room' })}
+                  {input('notes', withRug ? 'Notes' : 'Your project', { rows: 4, optional: true, hint: withRug ? 'Colour references, install date, anything unusual about the room' : 'The room, a rough size, colours, and when you need it' })}
                   <FileDrop files={files} onChange={setFiles} />
                 </>
               )}
@@ -162,7 +170,7 @@ export function InquiryDialog() {
                   <EmailInstead id={tab} email={draft.email.trim()} rows={collect()} />
                 </div>
               )}
-              <button type="submit" disabled={status === 'sending'} className="btn w-full">{status === 'sending' ? 'Sending…' : tab === 'swatch' ? 'Request swatch kit' : 'Request formal quote'}</button>
+              <button type="submit" disabled={status === 'sending'} className="btn w-full">{status === 'sending' ? 'Sending…' : tab === 'contact' ? 'Send message' : 'Request formal quote'}</button>
             </form>
           </>
         )}
@@ -175,7 +183,7 @@ const pill = (v: string, on: boolean): ReactNode => (
   <span className={`flex min-h-12 items-center justify-center border-b px-2 text-[15px] ${on ? 'border-ink' : 'border-line text-muted hover:text-ink'}`}>{v}</span>
 )
 
-function SpecCard({ fromStudio, onEdit }: { fromStudio: boolean; onEdit: () => void }) {
+function SpecCard({ onEdit }: { onEdit: () => void }) {
   const { spec, currency } = useAtelier()
   return (
     <div className="flex items-center gap-4 py-2 sm:gap-6">
@@ -183,23 +191,22 @@ function SpecCard({ fromStudio, onEdit }: { fromStudio: boolean; onEdit: () => v
       <div className="min-w-0 text-[15px] leading-relaxed">
         <p className="font-medium">{rugName(spec)}</p>
         <p className="text-muted">{specTag(spec)}<br />{sizeLabel(spec)}<br />Estimated retail guide {guideLabel(spec, currency)}</p>
-        <button type="button" onClick={onEdit} className="min-h-11 underline underline-offset-4">{fromStudio ? 'Change this in the studio' : 'Design it in the studio'}</button>
+        <button type="button" onClick={onEdit} className="min-h-11 underline underline-offset-4">Change this in the studio</button>
       </div>
     </div>
   )
 }
 
 function Confirmation({ receipt, onClose }: { receipt: Receipt; onClose: () => void }) {
-  const sent = receipt.delivery === 'sent', hasFiles = receipt.rows.some(([k]) => k === 'Files'), brief = receipt.tab === 'brief'
+  const sent = receipt.delivery === 'sent', hasFiles = receipt.rows.some(([k]) => k === 'Files'), brief = receipt.tab === 'brief', rug = receipt.rows.some(([k]) => k === 'Rug')
   return (
     <div data-receipt="" tabIndex={-1} className="outline-none">
-      <h2 id="inquiry-title" className="text-[2.5rem]">{!sent ? 'One last step' : brief ? 'Your quote request is complete' : 'Your swatch kit request is complete'}</h2>
+      <h2 id="inquiry-title" className="text-[2.5rem]">{!sent ? 'One last step' : brief ? 'Your quote request is complete' : 'Your message is on its way'}</h2>
       <p className="mt-4 max-w-[46ch] text-[17px] leading-relaxed">
-        {!sent && <>Send your request from your own email to finish. The details below are already written in the message{hasFiles ? ', so you only need to attach your files' : ''}. </>}
+        {!sent && <>Send this from your own email to finish. The details below are already written in the message{hasFiles ? ', so you only need to attach your files' : ''}. </>}
         {brief
-          ? <>We’ll reply to <strong className="font-medium">{receipt.email}</strong> within {site.responseHours} hours with a CAD render of your rug at exact scale and your formal quotation{receipt.trade ? ', including your trade rate once we have verified your practice' : ''}.</>
-          : !site.swatchKits.showDispatch ? <>We’ll be in touch personally at <strong className="font-medium">{receipt.email}</strong> about your samples.</>
-          : <>We’ll reply to <strong className="font-medium">{receipt.email}</strong> within {site.responseHours} hours to confirm your samples and delivery.</>}
+          ? <>We’ll reply to <strong className="font-medium">{receipt.email}</strong> within {site.responseHours} hours {rug ? 'with a CAD render of your rug at exact scale and your formal quotation' : 'to agree the design and size for your formal quotation'}{receipt.trade ? ', including your trade rate once we have verified your practice' : ''}.</>
+          : <>We’ll be in touch personally at <strong className="font-medium">{receipt.email}</strong>.</>}
       </p>
       {!sent && <EmailInstead id={receipt.tab} email={receipt.email} rows={receipt.rows} />}
       <dl className="mt-8 border-b border-line">

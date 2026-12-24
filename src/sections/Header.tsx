@@ -34,13 +34,13 @@ export function Header() {
         </a>
         <div className="flex items-center gap-7 justify-self-end">
           <CurrencyToggle id="bar" compact />
-          <button type="button" onClick={() => openForm('swatch')} className="hidden min-h-11 whitespace-nowrap underline-offset-[7px] hover:underline lg:block">Request a Swatch Kit</button>
+          <button type="button" onClick={() => openForm('brief')} className="hidden min-h-11 whitespace-nowrap underline-offset-[7px] hover:underline lg:block">Request a Quote</button>
         </div>
       </div>
       {open && (
         <nav id="menu" aria-label="Menu" className="gutter flex h-[calc(100dvh-72px)] flex-col items-center overflow-y-auto bg-ground pt-14 text-center lg:hidden">
           {links.map(([name, href]) => <a key={href} href={href} onClick={() => setOpen(false)} className="block py-3 font-serif text-[2.6rem] font-medium leading-tight tracking-[-0.02em]">{name}</a>)}
-          <button type="button" onClick={() => { setOpen(false); openForm('swatch') }} className="link mt-10">Request a Swatch Kit</button>
+          <button type="button" onClick={() => { setOpen(false); openForm('brief') }} className="link mt-10">Request a Quote</button>
         </nav>
       )}
     </header>

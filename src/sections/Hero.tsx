@@ -22,7 +22,7 @@ export function Hero() {
           </div>
           <div className="mt-auto flex flex-wrap gap-3 [@media(min-aspect-ratio:1/1)]:mt-[5.5svh]">
             <a href="#studio" className="btn px-6">Design your rug</a>
-            <button type="button" className="btn-light px-6" onClick={() => openForm('swatch')}>Request a Swatch Kit</button>
+            <button type="button" className="btn-light px-6" onClick={() => openForm('brief')}>Request a Quote</button>
           </div>
         </div>
       </section>
