@@ -5,6 +5,8 @@ export const site = {
 
   /** Where enquiries go. Also printed in the footer. */
   email: 'info@thenouee.com',
+  /** Linked from the footer. */
+  instagram: 'https://www.instagram.com/the_nouee/',
 
   /** Printed in the footer once an office has an address, phone or email. */
   offices: [
