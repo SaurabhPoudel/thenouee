@@ -10,14 +10,19 @@ The website for thenouee.com: one page in React, Tailwind CSS and Three.js.
 
 ## Hosting
 
-Any static host works. Build command `npm run build`, output folder `dist`, Node 22 or later. On Netlify, `netlify.toml` sets all of this and Netlify Forms receives the forms. Turn on form detection under Forms, then add an email notification.
+Two ways to host it:
+
+- **Netlify**: connect this repository. `netlify.toml` holds the settings and Netlify Forms receives the forms. Turn on form detection under Forms, then add an email notification.
+- **Hostinger, or any web host with PHP**: run `npm run build` and upload everything inside `dist`, including the hidden `.user.ini`, to `public_html`. `public/contact.php` emails the forms to info@thenouee.com, from that same address, so it must be a mailbox on the domain. No password is needed.
+
+If a send fails, the visitor is offered the same request as an email from their own mail app.
 
 ## Settings, in `src/config/site.ts`
 
 - `brandName` and `brandLine`: the name and tagline. The logo is drawn in `src/components/Logo.tsx`.
-- `email`: where enquiries go.
+- `email`: the address on the page. `INBOX` in `public/contact.php` is where the forms go.
 - `offices`: address, phone and email of each office. An office shows once it has one of them.
-- `formEndpoint`: only for hosts other than Netlify, the URL of a form service that accepts a multipart POST. Without a form service, visitors send the finished request from their own email.
+- `formEndpoint`: the script that receives the forms.
 - `swatchKits.showDispatch`: shows or hides the dispatch note in the swatch kit form.
 
 ## Prices

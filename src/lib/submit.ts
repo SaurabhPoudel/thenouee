@@ -1,22 +1,23 @@
 import { fieldName, fileField, forms, type FormId } from '../config/forms'
 import { site } from '../config/site'
 
-/** `email` means this host has no form service, so the visitor sends the request from their own mail app. */
+/** `email` means there is nowhere to post to, so the visitor sends the request from their own mail app. */
 export type Delivery = 'sent' | 'email'
 
-/** Posts a form to Netlify, or to `formEndpoint` if one is set. Throws if it is refused. */
+/** Posts a form to Netlify when it built the site, and otherwise to the mail script. Throws unless it is accepted. */
 export async function submitInquiry(id: FormId, email: string, rows: [string, string][] = [], files: File[] = []): Promise<Delivery> {
-  const url = site.formEndpoint || (__NETLIFY__ ? '/' : '')
-  if (!url) return 'email'
-  const { name, subject } = forms[id]
+  // The single-file preview has no server behind it.
+  if (import.meta.env.MODE === 'single') return 'email'
   const body = new FormData()
-  body.append('form-name', name)
-  body.append('subject', `${subject} from ${email}`)
+  body.append('form-name', forms[id].name)
+  body.append('subject', `${forms[id].subject} from ${email}`)
   body.append('email', email)
   for (const [k, v] of rows) body.append(fieldName(k), v)
   files.forEach((f, i) => body.append(fileField(i), f, f.name))
-  const res = await fetch(url, { method: 'POST', body, headers: { Accept: 'application/json, text/html' } })
-  if (!res.ok) throw new Error(`The form service answered ${res.status}`)
+  const res = await fetch(__NETLIFY__ ? '/' : site.formEndpoint, { method: 'POST', body })
+  // A server without PHP can answer 200 with some other page, so the script has to say so itself.
+  const accepted = res.ok && (__NETLIFY__ || (await res.json().catch(() => null))?.ok === true)
+  if (!accepted) throw new Error(`The form was not accepted (${res.status})`)
   return 'sent'
 }
 

@@ -19,12 +19,8 @@ export const site = {
     { name: 'Munich trade desk', address: '', phone: '', email: '' },
   ],
 
-  /**
-   * On Netlify the forms are handled by Netlify Forms, so this stays empty.
-   * On another host, set the URL of a form service that accepts a multipart POST.
-   * With neither, the visitor is asked to send the finished request by email.
-   */
-  formEndpoint: '',
+  /** The script that emails the forms, public/contact.php. It has its own copy of the address above. Netlify handles the forms itself. */
+  formEndpoint: '/contact.php',
 
   /** The note in the swatch kit form. `showDispatch` swaps in the dispatch note. */
   swatchKits: {

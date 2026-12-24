@@ -22,23 +22,26 @@ const wide = () => page.evaluate(() => document.documentElement.scrollWidth - in
 const base = process.env.URL ?? 'http://localhost:4173/'
 await page.goto(base)
 await page.waitForSelector('h1'); await page.evaluate(() => document.fonts.ready)
-// Built for Netlify, the forms are posted to the site itself. Catch the posts here and compare them with the outlines Netlify reads.
-const netlify = (await page.locator('body > form[name]').count()) > 0, posts = []
+// The hosted site posts its forms to contact.php, or to itself on Netlify. Answer for them here, and look at what was posted. Opened as a single file, it offers an email instead.
+const hosted = base.startsWith('http'), posts = []
+let refuse = false
 const outlines = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('body > form[name]')].map((f) => [f.getAttribute('name'), [...f.querySelectorAll('[name]')].map((i) => i.getAttribute('name'))])))
+const netlify = Object.keys(outlines).length > 0
 await page.route('**/*', (r) => {
   if (r.request().method() !== 'POST') return r.fallback()
-  if (refuse) return r.fulfill({ status: 500, body: 'no' })
-  posts.push([...r.request().postDataBuffer().toString('latin1').matchAll(/ name="([^"]+)"(?:; filename="[^"]*")?\r\n(?:Content-Type[^\n]*\n)?\r\n([^\r]*)/g)].map((m) => [m[1], m[2]]))
-  return r.fulfill({ status: 200, body: 'ok' })
+  assert.equal(new URL(r.request().url()).pathname, netlify ? '/' : '/contact.php')
+  if (refuse) return r.fulfill({ status: 500, body: '{"ok":false}' })
+  posts.push(r.request().postDataBuffer().toString('latin1'))
+  return r.fulfill({ status: 200, body: netlify ? 'Thank you' : '{"ok":true}' })
 })
-let refuse = false
-const next = netlify ? 'request is complete' : 'One last step'
+const next = hosted ? 'request is complete' : 'One last step'
 const posted = (form) => {
-  if (!netlify) { assert.equal(posts.length, 0); return }
-  const p = posts.pop(); assert.ok(p, `${form} was not posted`)
-  assert.deepEqual(p[0], ['form-name', form]); for (const [k] of p.slice(1)) assert.ok(outlines[form].includes(k), `Netlify does not know the field ${k}`)
+  if (!hosted) return
+  const p = posts.pop() ?? ''; assert.ok(p.includes(`name="form-name"\r\n\r\n${form}\r\n`) && p.includes('name="email"\r\n\r\nname@example.com\r\n'), `${form} was not posted`)
+  // Netlify drops any field its outline does not list.
+  if (netlify) for (const [, k] of p.matchAll(/; name="([^"]+)"/g)) assert.ok(k === 'form-name' || outlines[form].includes(k), `Netlify does not know the field ${k}`)
 }
-const mail = async (want) => { if (!netlify) { const h = decodeURIComponent(await page.getByRole('link', { name: 'Send by email' }).getAttribute('href')); assert.ok(h.startsWith('mailto:info@thenouee.com?') && h.includes(want), h) } }
+const mail = async (want) => { if (!hosted) { const h = decodeURIComponent(await page.getByRole('link', { name: 'Send by email' }).getAttribute('href')); assert.ok(h.startsWith('mailto:info@thenouee.com?') && h.includes(want), h) } }
 await page.waitForSelector('#loading', { state: 'detached' })
 assert.ok((await wide()) <= 0, 'page scrolls sideways')
 await shot('hero')
@@ -94,7 +97,7 @@ assert.match(await text('dialog[open]'), /Enter your email/)
 await page.fill('#brief-studio', 'Example Studio'); await page.fill('#brief-email', 'name@example.com'); await page.fill('#brief-location', 'London, UK')
 await page.setInputFiles('#brief-files', { name: 'moodboard.png', mimeType: 'image/png', buffer: Buffer.from('x') })
 await page.locator('dialog[open]').evaluate((e) => { e.scrollTop = 0 }); await shot('request')
-if (netlify) {
+if (hosted) {
   // A refused send keeps the form and offers the same request as an email.
   refuse = true; await page.getByRole('button', { name: 'Request formal quote', exact: true }).click(); await page.getByRole('link', { name: 'Send by email' }).waitFor()
   const h = decodeURIComponent(await page.getByRole('link', { name: 'Send by email' }).getAttribute('href')); assert.ok(h.startsWith('mailto:info@thenouee.com?') && h.includes('Project location: London, UK') && h.includes('moodboard.png'), h)
@@ -122,7 +125,7 @@ for (const want of ['2×2 ft', 'London AB1 2CD', 'be in touch personally']) asse
 await page.keyboard.press('Escape'); assert.equal(await page.locator('dialog[open]').count(), 0)
 
 await page.getByRole('button', { name: 'Join' }).click(); assert.match(await text('footer'), /Enter an email/)
-await page.fill('#list-email', 'name@example.com'); await page.getByRole('button', { name: 'Join' }).click(); await page.waitForTimeout(300); assert.match(await text('footer'), netlify ? /is on the list/ : /One last step/); posted('trade-list')
+await page.fill('#list-email', 'name@example.com'); await page.getByRole('button', { name: 'Join' }).click(); await page.waitForTimeout(300); assert.match(await text('footer'), hosted ? /is on the list/ : /One last step/); posted('trade-list')
 
 for (const id of ['materials', 'process', 'swatches', 'trade']) { await to(`#${id}`); await shot(id) }
 for (const [name, url] of [['Instagram', 'https://www.instagram.com/the_nouee/'], ['Facebook', 'https://www.facebook.com/share/1CnkuvNFMs/']]) assert.equal(await page.locator('footer').getByRole('link', { name }).getAttribute('href'), url)
