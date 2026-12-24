@@ -5,8 +5,12 @@ export const site = {
 
   /** Where enquiries go. Also printed in the footer. */
   email: 'info@thenouee.com',
-  /** Linked from the footer. */
-  instagram: 'https://www.instagram.com/the_nouee/',
+  /** Linked from the footer, in this order. */
+  social: [
+    { name: 'Instagram', url: 'https://www.instagram.com/the_nouee/' },
+    // A share link. Replace it with the page's own address once it has one.
+    { name: 'Facebook', url: 'https://www.facebook.com/share/1CnkuvNFMs/' },
+  ],
 
   /** Printed in the footer once an office has an address, phone or email. */
   offices: [

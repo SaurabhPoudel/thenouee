@@ -125,7 +125,7 @@ await page.getByRole('button', { name: 'Join' }).click(); assert.match(await tex
 await page.fill('#list-email', 'name@example.com'); await page.getByRole('button', { name: 'Join' }).click(); await page.waitForTimeout(300); assert.match(await text('footer'), netlify ? /is on the list/ : /One last step/); posted('trade-list')
 
 for (const id of ['materials', 'process', 'swatches', 'trade']) { await to(`#${id}`); await shot(id) }
-assert.equal(await page.locator('footer').getByRole('link', { name: 'Instagram' }).getAttribute('href'), 'https://www.instagram.com/the_nouee/')
+for (const [name, url] of [['Instagram', 'https://www.instagram.com/the_nouee/'], ['Facebook', 'https://www.facebook.com/share/1CnkuvNFMs/']]) assert.equal(await page.locator('footer').getByRole('link', { name }).getAttribute('href'), url)
 await to('footer'); await shot('footer')
 if (out) { await page.evaluate(() => document.querySelectorAll('img').forEach((i) => { i.loading = 'eager' })); await page.waitForTimeout(800); await shot('full', { fullPage: true, quality: 70 }) }
 assert.ok((await wide()) <= 0, 'page scrolls sideways')
