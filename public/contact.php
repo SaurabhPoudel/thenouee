@@ -13,14 +13,57 @@ const MAX_FILES = 5;
 const MAX_BYTES = 7_000_000;
 const SENDS_PER_VISITOR = 10; // in ten minutes
 
+// With the mailbox password, the message is sent signed in, which keeps it out of spam. The password is the only line of a
+// text file with this name, in a folder above the website's own, where no visitor can open it. Never put it in the repository.
+const PASSWORD_FILE = 'nouee-mail.txt';
+const SMTP = 'ssl://smtp.hostinger.com:465';
+
 ini_set('display_errors', '0');
 header('Content-Type: application/json');
 header('Cache-Control: no-store');
 
-function answer(int $status, bool $ok = false): never
+/** `via` tells whether the message went out signed in (mailbox) or not (server). */
+function answer(int $status, bool $ok = false, ?string $via = null): never
 {
     http_response_code($status);
-    exit(json_encode(['ok' => $ok]));
+    exit(json_encode(array_filter(['ok' => $ok, 'via' => $via], fn ($v) => $v !== null)));
+}
+
+/** Looks for the password file in the three folders above the website. */
+function mailboxPassword(): string
+{
+    $folder = rtrim($_SERVER['DOCUMENT_ROOT'], '/');
+    for ($i = 0; $i < 3; $i++) {
+        $folder = dirname($folder);
+        $found = @file_get_contents("$folder/" . PASSWORD_FILE);
+        if ($found !== false) return trim($found, "\xEF\xBB\xBF \r\n\t");
+    }
+    return '';
+}
+
+/** Hands the message to the mail server as the mailbox itself. */
+function sendSignedIn(string $password, array $headers, string $body): void
+{
+    $server = @stream_socket_client(SMTP, $code, $reason, 10);
+    if (!$server) throw new RuntimeException("no connection to the mail server: $reason");
+    stream_set_timeout($server, 20);
+    $say = function (?string $line, string $expected, string $step) use ($server): void {
+        if ($line !== null) fwrite($server, "$line\r\n");
+        do { $reply = (string) fgets($server); } while (($reply[3] ?? '') === '-');
+        if (!str_starts_with($reply, $expected)) throw new RuntimeException("mail server refused $step: " . trim($reply));
+    };
+    $say(null, '220', 'the connection');
+    $say('EHLO ' . substr(strrchr(INBOX, '@'), 1), '250', 'the greeting');
+    $say('AUTH LOGIN', '334', 'signing in');
+    $say(base64_encode(INBOX), '334', 'the mailbox name');
+    $say(base64_encode($password), '235', 'the password');
+    $say('MAIL FROM:<' . INBOX . '>', '250', 'the sender');
+    $say('RCPT TO:<' . INBOX . '>', '250', 'the recipient');
+    $say('DATA', '354', 'the message');
+    $head = implode("\r\n", array_map(fn ($k, $v) => "$k: $v", array_keys($headers), $headers));
+    $say(preg_replace('/^\./m', '..', "$head\r\n\r\n$body") . '.', '250', 'the message');
+    fwrite($server, "QUIT\r\n");
+    fclose($server);
 }
 
 /** Counts this visitor's recent sends in the server's temporary folder. The address itself is not kept. */
@@ -66,21 +109,32 @@ $files = attachments();
 if (tooMany()) answer(429);
 
 $boundary = bin2hex(random_bytes(16));
-$body = "--$boundary\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: base64\r\n\r\n" . chunk_split(base64_encode(implode("\r\n\r\n", $lines)));
+$body = "--$boundary\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: quoted-printable\r\n\r\n" . quoted_printable_encode(implode("\r\n\r\n", $lines)) . "\r\n";
 foreach ($files as [$name, $type, $content]) {
-    $body .= "--$boundary\r\nContent-Type: $type\r\nContent-Transfer-Encoding: base64\r\n"
-        . "Content-Disposition: attachment; filename*=UTF-8''" . rawurlencode($name) . "\r\n\r\n" . chunk_split(base64_encode($content));
+    // The plain name is for mail apps that cannot read the encoded one.
+    $plain = preg_replace('/[^\x20-\x7e]+/', '_', $name);
+    $body .= "--$boundary\r\nContent-Type: $type; name=\"$plain\"\r\nContent-Transfer-Encoding: base64\r\n"
+        . "Content-Disposition: attachment; filename=\"$plain\"; filename*=UTF-8''" . rawurlencode($name) . "\r\n\r\n" . chunk_split(base64_encode($content));
 }
-$sent = mail(
-    INBOX,
-    mb_encode_mimeheader("$subject from $email", 'UTF-8', 'Q'),
-    "$body--$boundary--\r\n",
-    [
-        'From' => mb_encode_mimeheader('Nouée website', 'UTF-8', 'Q') . ' <' . INBOX . '>',
-        'Reply-To' => $email,
-        'MIME-Version' => '1.0',
-        'Content-Type' => "multipart/mixed; boundary=\"$boundary\"",
-    ],
-    '-f' . INBOX,
-);
-answer($sent ? 200 : 502, $sent);
+$body .= "--$boundary--\r\n";
+$subject = mb_encode_mimeheader("$subject from $email", 'UTF-8', 'Q');
+$headers = [
+    'From' => mb_encode_mimeheader('Nouée website', 'UTF-8', 'Q') . ' <' . INBOX . '>',
+    'Reply-To' => $email,
+    'Date' => date(DATE_RFC2822),
+    'Message-ID' => '<' . bin2hex(random_bytes(12)) . strrchr(INBOX, '@') . '>',
+    'MIME-Version' => '1.0',
+    'Content-Type' => "multipart/mixed; boundary=\"$boundary\"",
+];
+
+$password = mailboxPassword();
+if ($password !== '') {
+    try {
+        sendSignedIn($password, ['To' => INBOX, 'Subject' => $subject] + $headers, $body);
+        answer(200, true, 'mailbox');
+    } catch (RuntimeException $e) {
+        error_log('contact.php: ' . $e->getMessage());
+    }
+}
+$sent = mail(INBOX, $subject, $body, $headers, '-f' . INBOX);
+answer($sent ? 200 : 502, $sent, 'server');

@@ -13,7 +13,7 @@ The website for thenouee.com: one page in React, Tailwind CSS and Three.js.
 Two ways to host it:
 
 - **Netlify**: connect this repository. `netlify.toml` holds the settings and Netlify Forms receives the forms. Turn on form detection under Forms, then add an email notification.
-- **Hostinger, or any web host with PHP**: run `npm run build` and upload everything inside `dist`, including the hidden `.user.ini`, to `public_html`. `public/contact.php` emails the forms to info@thenouee.com, from that same address, so it must be a mailbox on the domain. No password is needed.
+- **Hostinger, or any web host with PHP**: run `npm run build` and upload everything inside `dist`, including the hidden `.user.ini`, to `public_html`. `public/contact.php` emails the forms to info@thenouee.com, from that same address, so it must be a mailbox on the domain. It works without a password, but such messages can land in spam. To send signed in, save the mailbox password as the only line of `nouee-mail.txt` in the folder that holds `public_html`, not inside it. Never commit it.
 
 If a send fails, the visitor is offered the same request as an email from their own mail app.
 
