@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Logo } from '../components/Logo'
 import { site } from '../config/site'
 import { useAtelier } from '../state/atelier'
+import { useWorks } from '../lib/works'
 import { mailLink, submitInquiry } from '../lib/submit'
 
 type State = 'idle' | 'sending' | 'sent' | 'email' | 'failed' | 'invalid'
@@ -9,6 +10,7 @@ const { hsWool, hsSilk, rex } = site.compliance
 
 export function Footer() {
   const { openForm } = useAtelier()
+  const works = useWorks()
   return (
     <footer className="gutter border-t border-line pb-10 pt-[clamp(80px,13vh,150px)]">
       <div className="md:grid md:grid-cols-12 md:gap-x-6">
@@ -39,7 +41,7 @@ export function Footer() {
         <div className="mt-8 grid gap-3 text-[14px] text-muted [overflow-wrap:anywhere] md:col-span-6 md:col-start-7 md:mt-0">
           <p>Every rug is made to order. Guide prices include delivery and exclude import VAT and sales tax. Your formal quotation confirms the final price.</p>
           <p>HS {hsWool} for wool and HS {hsSilk} for mostly silk pile. {rex && `EU preferential origin, REX ${rex}. `}UK DCTS eligible. AZO-free, REACH-compliant dyes.</p>
-          <p>Pictures are digital visualisations. Each rug is knotted by hand and will differ in tone and line.</p>
+          <p>{import.meta.env.SSR || works?.length ? <><a href="/works/" className="underline underline-offset-4 hover:text-ink">Our works</a> shows photographs and videos of real rugs. All other pictures are digital visualisations.</> : 'Pictures are digital visualisations.'} Each rug is knotted by hand and will differ in tone and line.</p>
         </div>
       </div>
     </footer>

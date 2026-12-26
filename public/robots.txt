@@ -3,3 +3,4 @@ User-agent: *
 Disallow: /contact.php
 
 Sitemap: https://thenouee.com/sitemap.xml
+Sitemap: https://thenouee.com/works/sitemap.php

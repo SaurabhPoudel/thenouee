@@ -9,6 +9,7 @@ import { Studio } from './sections/Studio'
 import { Questions } from './sections/Questions'
 import { Quote } from './sections/Quote'
 import { TradeProgram } from './sections/TradeProgram'
+import { Works } from './sections/Works'
 import { AtelierProvider } from './state/atelier'
 
 export function App() {
@@ -19,6 +20,7 @@ export function App() {
       <main id="main">
         <Hero />
         <Collections />
+        <Works />
         <Materials />
         <Studio />
         <Process />

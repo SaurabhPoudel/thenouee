@@ -1,6 +1,6 @@
 [build]
-  # The mail script is for hosts with PHP. Netlify handles the forms itself.
-  command = "npm run build && rm dist/contact.php dist/.user.ini"
+  # The mail script and Our works are for hosts with PHP. Netlify handles the forms itself.
+  command = "npm run build && rm -r dist/contact.php dist/.user.ini dist/works dist/add"
   publish = "dist"
 
 [build.environment]

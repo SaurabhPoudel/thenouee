@@ -17,6 +17,15 @@ Two ways to host it:
 
 If a send fails, the visitor is offered the same request as an email from their own mail app.
 
+## Our works
+
+Real photos and videos are added at thenouee.com/add/, from a phone or computer, with no change to the code. They show on the front page (the newest six) and on thenouee.com/works/. The section stays hidden while there are none.
+
+- **Password**: the one in `nouee-mail.txt` (see Hosting). To give someone else access without the mailbox password, save another one as the only line of `nouee-upload.txt` in the same folder. Changing the password signs everyone out.
+- **Where they are kept**: in `nouee-works`, a folder beside `public_html`, so a new version of the site leaves them alone. Back up that folder.
+- **How they are prepared**: the browser makes photos smaller and turns videos into H.264 MP4 before sending them, which also leaves out the place they were taken. See `src/add/prepare.ts`.
+- **Server side**: `public/works`. It needs PHP 8.1 or newer. `works/page.html` is the frame of the works page, and `index.php` fills it, so search engines and AI assistants can read it.
+
 ## Settings, in `src/config/site.ts`
 
 - `brandName` and `brandLine`: the name and tagline. The logo is drawn in `src/components/Logo.tsx`.
