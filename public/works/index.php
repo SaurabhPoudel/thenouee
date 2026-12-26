@@ -4,6 +4,29 @@
 declare(strict_types=1);
 require __DIR__ . '/store.php';
 
+const FULL_ROW = 2.1; // width over height of a comfortable row
+
+/** Splits photos and videos of any shape into rows of one to three, in order, so that each row is close to FULL_ROW. */
+function rows(array $media): array
+{
+    $best = [[0.0, []]];
+    for ($end = 1; $end <= count($media); $end++) {
+        $best[$end] = [INF, []];
+        for ($size = 1; $size <= min(3, $end); $size++) {
+            $row = array_slice($media, $end - $size, $size, true);
+            $cost = $best[$end - $size][0] + (shape($row) - FULL_ROW) ** 2;
+            if ($cost < $best[$end][0]) $best[$end] = [$cost, [...$best[$end - $size][1], $row]];
+        }
+    }
+    return end($best)[1];
+}
+
+/** Width over height of a row whose pictures share one height. */
+function shape(array $row): float
+{
+    return array_sum(array_map(fn ($m) => $m['width'] / $m['height'], $row));
+}
+
 $works = works();
 $url = site() . '/works/';
 
@@ -11,19 +34,23 @@ $body = '';
 foreach ($works as $w) {
     $count = count($w['media']);
     $media = '';
-    foreach ($w['media'] as $i => $m) {
-        $alt = $w['title'] . ($count > 1 ? ', ' . $m['type'] . ' ' . ($i + 1) . ' of ' . $count : '');
-        $size = "width=\"{$m['width']}\" height=\"{$m['height']}\"";
-        [$file, $small] = [html(mediaUrl($m['file'])), html(mediaUrl($m['small']))];
-        $piece = $m['type'] === 'video'
-            ? "<video controls playsinline preload=\"none\" poster=\"$small\" $size aria-label=\"" . html($alt) . "\" class=\"h-auto w-full bg-stone\"><source src=\"$file\" type=\"video/mp4\"></video>"
-            : "<img src=\"$file\" srcset=\"$small " . (int) round($m['width'] * min(1, 900 / max($m['width'], $m['height']))) . "w, $file {$m['width']}w\" sizes=\"(min-width: 640px) 50vw, 100vw\" $size alt=\"" . html($alt) . '" loading="lazy" class="h-auto w-full bg-stone">';
-        $media .= "<div class=\"mb-4 break-inside-avoid sm:mb-6\">$piece</div>";
+    foreach (rows($w['media']) as $row) {
+        $media .= '<div class="mx-auto flex w-full flex-col gap-3 sm:flex-row sm:gap-5 lg:gap-7" style="max-width:' . round(shape($row) * 760) . 'px">';
+        foreach ($row as $i => $m) {
+            $alt = $w['title'] . ($count > 1 ? ', ' . $m['type'] . ' ' . ($i + 1) . ' of ' . $count : '');
+            $size = "width=\"{$m['width']}\" height=\"{$m['height']}\"";
+            [$file, $small] = [html(mediaUrl($m['file'])), html(mediaUrl($m['small']))];
+            $piece = $m['type'] === 'video'
+                ? "<video controls playsinline preload=\"none\" poster=\"$small\" $size aria-label=\"" . html($alt) . "\" class=\"h-auto w-full\"><source src=\"$file\" type=\"video/mp4\"></video>"
+                : "<img src=\"$file\" srcset=\"$small " . (int) round($m['width'] * min(1, 900 / max($m['width'], $m['height']))) . "w, $file {$m['width']}w\" sizes=\"(min-width: 640px) 50vw, 100vw\" $size alt=\"" . html($alt) . '" loading="lazy" class="h-auto w-full">';
+            // Each takes width in proportion to its shape, so the row ends level without cropping anything.
+            $media .= '<div class="relative min-w-0 sm:basis-0" style="flex-grow:' . round(100 * $m['width'] / $m['height']) . "\">$piece</div>";
+        }
+        $media .= '</div>';
     }
-    $layout = $count > 1 ? 'sm:columns-2 sm:gap-6' : 'mx-auto max-w-[760px]';
     $details = $w['details'] === '' ? '' : '<p class="mx-auto mt-4 max-w-[52ch] text-muted">' . html($w['details']) . '</p>';
     $body .= '<article id="' . html($w['id']) . '" class="scroll-mt-10 border-t border-line pb-[clamp(60px,11vh,120px)] pt-12 md:pt-16">'
-        . '<div class="mb-10 text-center md:mb-14"><h2 class="text-[clamp(2rem,1.4rem+2vw,3.4rem)]">' . html($w['title']) . "</h2>$details</div><div class=\"$layout\">$media</div></article>";
+        . '<div class="mb-10 text-center md:mb-14"><h2 class="text-[clamp(2rem,1.4rem+2vw,3.4rem)]">' . html($w['title']) . "</h2>$details</div><div class=\"grid gap-3 bg-stone p-3 sm:gap-5 sm:p-8 lg:gap-7 lg:p-14\">$media</div></article>";
 }
 if (!$works) $body = '<p class="lead border-t border-line py-24 text-center">The first photographs are on their way.</p>';
 
