@@ -11,7 +11,7 @@ export function Collections() {
   const [last, setLast] = useState<Piece>(pieces[0])
   const show = (p: Piece) => { setLast(p); setOpen(p) }
   const load = (p: Piece) => {
-    setSpec({ design: p.design, colourway: 'natural' }); setOpen(null)
+    setSpec({ design: p.design, colourway: 'natural', ...p.size }); setOpen(null)
     requestAnimationFrame(() => document.getElementById('studio-rug')?.scrollIntoView())
   }
   return (

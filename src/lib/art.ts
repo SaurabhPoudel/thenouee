@@ -5,8 +5,6 @@ import type { ColourwayId, DesignId } from './types'
 export interface KnotMap { data: Uint8Array; width: number; height: number }
 interface Art { rgb: Uint8ClampedArray; pile: Uint8ClampedArray; w: number; h: number; low: number; high: number }
 
-/** Width over length of the drawings. */
-const ART_RATIO = 2 / 3
 /** A figurative drawing may be widened or narrowed by this much before plain ground is added. */
 const STRETCH = 1.2
 
@@ -26,7 +24,7 @@ async function pixels(src: string, w: number, h: number) {
 export function loadArt(id: DesignId): Promise<Art> {
   let art = cache.get(id)
   if (!art) {
-    const d = designs.find((x) => x.id === id)!, w = 768, h = 1152
+    const d = designs.find((x) => x.id === id)!, w = Math.round(1152 * d.ratio), h = 1152
     art = Promise.all([pixels(d.art, w, h), pixels(d.pile, w, h)]).then(([rgb, pile]) => {
       const count = new Uint32Array(256)
       for (let i = 0; i < rgb.length; i += 64) count[Math.round(luma(rgb[i], rgb[i + 1], rgb[i + 2]))]++
@@ -44,8 +42,8 @@ const rgbOf = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2)
 
 /** How the drawing sits on a rug of this shape: share of the drawing seen across and along. */
 export function fitArt(id: DesignId, ratio: number): [number, number] {
-  const r = ratio / ART_RATIO
-  if (!designs.find((x) => x.id === id)!.figurative) return r > 1 ? [1, 1 / r] : [r, 1]
+  const d = designs.find((x) => x.id === id)!, r = ratio / d.ratio
+  if (!d.figurative) return r > 1 ? [1, 1 / r] : [r, 1]
   const rest = r / Math.min(STRETCH, Math.max(1 / STRETCH, r))
   return rest > 1 ? [rest, 1] : [1, 1 / rest]
 }

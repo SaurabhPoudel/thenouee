@@ -60,13 +60,13 @@ for (const href of await page.locator('header a[href^="#"], main a[href^="#"]').
 // Each piece opens with its details, and one is loaded into the studio.
 await to('#collections'); await shot('collections')
 const cards = page.locator('#collections li button')
-assert.equal(await cards.count(), 4)
-for (let i = 0; i < 4; i++) {
+assert.equal(await cards.count(), 5)
+for (let i = 0; i < 5; i++) {
   await cards.nth(i).click()
   const t = await text('dialog[open]')
   assert.match(t, /Made to order/); assert.doesNotMatch(t, /\d+.knot|\d%|\d+ cm|[£€$]\d/i, `piece ${i + 1} states details that are not confirmed`)
   if (i === 0) await shot('piece')
-  if (i < 3) { await page.keyboard.press('Escape'); await page.waitForSelector('dialog[open]', { state: 'detached' }) }
+  if (i < 4) { await page.keyboard.press('Escape'); await page.waitForSelector('dialog[open]', { state: 'detached' }) }
 }
 await page.keyboard.press('Escape'); await cards.nth(1).click()
 await page.locator('dialog[open]').getByRole('button', { name: 'Open in the Bespoke Studio' }).click()
