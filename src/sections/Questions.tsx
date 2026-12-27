@@ -1,4 +1,4 @@
-import { pieces, sizePresets } from '../config/catalogue'
+import { defaultSpec, sizePresets } from '../config/catalogue'
 import { site, sizeLimitsCm } from '../config/site'
 import { guideLabel } from '../lib/pricing'
 import { useWorks } from '../lib/works'
@@ -7,7 +7,7 @@ import type { Currency, Spec } from '../lib/types'
 
 const { min, max } = site.leadTimeWeeks
 const eightByTen = sizePresets.find((p) => p.id === '8x10')!
-const example: Spec = { ...pieces[0].spec, widthCm: eightByTen.widthCm, lengthCm: eightByTen.lengthCm }
+const example: Spec = { ...defaultSpec, widthCm: eightByTen.widthCm, lengthCm: eightByTen.lengthCm }
 const guide = (spec: Partial<Spec>, c: Currency) => guideLabel({ ...example, ...spec }, c)
 
 /** Plain answers, each complete on its own, because search engines and AI assistants quote them one at a time. */

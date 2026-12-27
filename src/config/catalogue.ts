@@ -11,7 +11,7 @@ import glacierRoom from '../assets/glacier-room.webp'
 import noueeRoom from '../assets/nouee-room.webp'
 import patchworkRoom from '../assets/patchwork-room.webp'
 import tigerRoom from '../assets/tiger-room.webp'
-import type { Spec } from '../lib/types'
+import type { DesignId, Spec } from '../lib/types'
 
 /**
  * `art` is the flat drawing the loom follows and `pile` its carving (white is full height).
@@ -43,7 +43,7 @@ export const knotQualities = [
   { value: 100, name: '100-Knot', material: 'Fine wool and silk' },
 ] as const
 
-export interface Piece { image: string; crop?: string; alt: string; detail?: { image: string; alt: string }; line: string; text: string; spec: Spec }
+export interface Piece { image: string; crop?: string; alt: string; detail?: { image: string; alt: string }; line: string; text: string; design: DesignId }
 
 /** The gallery. Each piece opens in a drawer and can be loaded into the studio. */
 export const pieces: Piece[] = [
@@ -52,25 +52,25 @@ export const pieces: Piece[] = [
     detail: { image: noueeRoom, alt: 'The same design on an oak floor, in a plaster room with a linen sofa.' },
     line: 'A tiger looks up. A phoenix comes down through the cloud.',
     text: 'A tiger turns to meet a phoenix among drifting clouds. The sage ground carries a quiet lattice, and a border of cloud and wave opens at two corners.',
-    spec: { design: 'tiger', colourway: 'natural', knots: 100, silkPct: 20, widthCm: 183, lengthCm: 274 },
+    design: 'tiger',
   },
   {
     image: dragonsRoom, alt: 'The Twin Dragons rug on an oak floor, in a plaster room with tall steel windows.',
     line: 'Two dragons cross a ground of broken colour.',
     text: 'Two dragons, scaled in charcoal and teal, wind in opposite directions over worn blocks of saffron, indigo, crimson and moss.',
-    spec: { design: 'dragons', colourway: 'natural', knots: 100, silkPct: 30, widthCm: 183, lengthCm: 274 },
+    design: 'dragons',
   },
   {
     image: glacierRoom, crop: '50% 100%', alt: 'The Glacier rug in ice blue and deep green on an oak floor, beside a travertine bench.',
     line: 'Ice, snow and the dark water beneath.',
     text: 'Snow and blue ice break over deep green, in close tones that shift with the light. The most architectural of the four.',
-    spec: { design: 'glacier', colourway: 'natural', knots: 100, silkPct: 20, widthCm: 183, lengthCm: 274 },
+    design: 'glacier',
   },
   {
     image: patchworkRoom, alt: 'The Brocade Patchwork design in blue, gold and saffron, hung on a studio wall.',
     line: 'Old brocade under blocks of new colour.',
     text: 'Scrolling lotus in gold on blue, half hidden by blocks of saffron, rust, ivory and forest green with frayed edges.',
-    spec: { design: 'patchwork', colourway: 'natural', knots: 60, silkPct: 0, widthCm: 183, lengthCm: 274 },
+    design: 'patchwork',
   },
 ]
 

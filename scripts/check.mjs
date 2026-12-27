@@ -64,14 +64,14 @@ assert.equal(await cards.count(), 4)
 for (let i = 0; i < 4; i++) {
   await cards.nth(i).click()
   const t = await text('dialog[open]')
-  for (const want of ['knots per square inch', 'Wool and silk', 'Dimensions', ' cm', 'Estimated retail guide']) assert.ok(t.includes(want), `piece ${i + 1} lacks ${want}`)
+  assert.match(t, /Made to order/); assert.doesNotMatch(t, /\d+.knot|\d%|\d+ cm|[£€$]\d/i, `piece ${i + 1} states details that are not confirmed`)
   if (i === 0) await shot('piece')
   if (i < 3) { await page.keyboard.press('Escape'); await page.waitForSelector('dialog[open]', { state: 'detached' }) }
 }
 await page.keyboard.press('Escape'); await cards.nth(1).click()
 await page.locator('dialog[open]').getByRole('button', { name: 'Open in the Bespoke Studio' }).click()
 await page.waitForSelector('#studio canvas.opacity-100[role=img]')
-assert.match(await text('#studio'), /Twin Dragons/); assert.match(await text('#studio'), /70% wool, 30% silk/)
+assert.match(await text('#studio'), /Twin Dragons/); assert.match(await text('#studio'), /80% wool, 20% silk/)
 await to('#studio .sticky'); await page.waitForTimeout(wait); await shot('room')
 await pick('view', 'macro'); await page.waitForTimeout(wait + 400); await shot('weave')
 await pick('view', 'plan'); await page.waitForTimeout(wait); await shot('plan')
