@@ -10,7 +10,7 @@ import tiger from '../assets/art/tiger.webp'
 import tigerPile from '../assets/art/tiger-pile.webp'
 import dragonsRoom from '../assets/dragons-room.webp'
 import glacierRoom from '../assets/glacier-room.webp'
-import noueeRoom from '../assets/nouee-room.webp'
+import tigerFloor from '../assets/tiger-floor.webp'
 import patchworkRoom from '../assets/patchwork-room.webp'
 import summitRoom from '../assets/summit-room.webp'
 import tigerRoom from '../assets/tiger-room.webp'
@@ -53,7 +53,7 @@ export interface Piece { image: string; crop?: string; alt: string; detail?: { i
 export const pieces: Piece[] = [
   {
     image: tigerRoom, alt: 'The Tiger & Phoenix design in sage, orange and teal, hung on a sunlit plaster wall.',
-    detail: { image: noueeRoom, alt: 'The same design on an oak floor, in a plaster room with a linen sofa.' },
+    detail: { image: tigerFloor, alt: 'The same design on an oak floor, in a plaster room with a linen sofa.' },
     line: 'A tiger looks up. A phoenix comes down through the cloud.',
     text: 'A tiger turns to meet a phoenix among drifting clouds. The sage ground carries a quiet lattice, and a border of cloud and wave opens at two corners.',
     design: 'tiger',
