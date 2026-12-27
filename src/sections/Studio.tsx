@@ -33,7 +33,7 @@ export function Studio() {
         <div className="gutter flex flex-col gap-8 pb-12 pt-8 lg:px-10">
           <Choice
             name="design" legend={legend('Signature motif', design.name)} options={designs.map((d) => d.id)} value={spec.design} onChange={(id) => setSpec({ design: id })}
-            className="mt-2 grid grid-cols-4 gap-2"
+            className="mt-2 grid grid-cols-5 gap-2"
             render={(id, on) => {
               const d = designs.find((x) => x.id === id)!
               return (
