@@ -6,10 +6,6 @@ import { areaLabel, designOf, fibre, sizeLabel, specTag } from '../lib/describe'
 import { guidePrice } from '../lib/pricing'
 import { useAtelier } from '../state/atelier'
 
-const heritage = pieces.slice(0, 3), ground = pieces.slice(3)
-/** The last three hang side by side at different widths, standing on one line. */
-const widths = ['md:col-span-4', 'md:col-span-5', 'md:col-span-3']
-
 export function Collections() {
   const { setSpec } = useAtelier()
   const [open, setOpen] = useState<Piece | null>(null)
@@ -23,9 +19,9 @@ export function Collections() {
   return (
     <section id="collections" className="scroll-mt-[72px]">
       <h2 className="gutter py-[clamp(90px,17vh,180px)] text-center">Signature collections</h2>
-      {/* Heritage pieces open like the spreads of a book: a picture to the edge, then a quiet page. */}
+      {/* The pieces open like the spreads of a book: a picture to the edge, then a quiet page. */}
       <ul>
-        {heritage.map((p, i) => (
+        {pieces.map((p, i) => (
           <li key={p.spec.design}>
             <button type="button" onClick={() => show(p)} aria-haspopup="dialog" className="group block w-full md:grid md:grid-cols-2">
               <span className={`block overflow-hidden bg-stone ${i % 2 ? 'md:order-2' : ''}`}>
@@ -37,19 +33,6 @@ export function Collections() {
                 <span className="mt-2 text-muted">{specTag(p.spec)}</span>
                 <span className="link mt-6 group-hover:decoration-ink">View the piece</span>
               </span>
-            </button>
-          </li>
-        ))}
-      </ul>
-      <ul className="gutter grid gap-x-6 gap-y-16 pt-[clamp(80px,17vh,190px)] md:grid-cols-12 md:items-end">
-        {ground.map((p, i) => (
-          <li key={p.spec.design} className={widths[i]}>
-            <button type="button" onClick={() => show(p)} aria-haspopup="dialog" className="group block w-full text-center">
-              <span className="block overflow-hidden bg-stone">
-                <img src={p.image} alt={p.alt} loading="lazy" className="aspect-[4/5] w-full object-cover transition-transform duration-[1400ms] ease-out group-hover:scale-[1.018]" style={{ objectPosition: p.crop }} />
-              </span>
-              <span className="mt-6 block font-serif text-[2rem] font-medium leading-none tracking-[-0.01em]">{designOf(p.spec).name}</span>
-              <span className="mt-2.5 block text-muted">{specTag(p.spec)}</span>
             </button>
           </li>
         ))}

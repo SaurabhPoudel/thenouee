@@ -19,7 +19,7 @@ const questions = (c: Currency, real: boolean): [string, string][] => [
   ['What is the difference between 60-knot and 100-knot?', 'The number is the knots in each square inch. 60-knot is made in heirloom wool. 100-knot is finer, so it holds more detail, and suits wool and silk together.'],
   ['How do I order a rug?', `Send a drawing, a photo of the room or a paint reference. We reply within ${site.responseHours} hours with a drawing at exact scale. A 50% deposit starts the work, and you see a video of the rug every week.`],
   ['Do you work with interior designers and architects?', 'Yes. Verified designers and architects receive preferred trade terms with their formal quotation, a drawing for each room, and a woven back-label with their own brand.'],
-  ['Are the pictures photographs of finished rugs?', `${real ? 'The ones under Our works are: photographs and videos of real rugs, at thenouee.com/works. All other pictures are digital visualisations.' : 'No. They are digital visualisations.'} Each rug is knotted by hand and will differ in tone and line.`],
+  ['Are the pictures photographs of finished rugs?', `${real ? 'The ones under Our works are: photographs and videos of real rugs, at thenouee.com/works. All other pictures are digital visualisations of designs taken from real rugs.' : 'No. They are digital visualisations of designs taken from real rugs.'} Each rug is knotted by hand and will differ in tone and line.`],
 ]
 
 export function Questions() {

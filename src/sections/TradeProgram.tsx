@@ -31,7 +31,7 @@ export function TradeProgram() {
   return (
     <section id="trade" className="scroll-mt-[72px]">
       <div className="md:grid md:grid-cols-2">
-        <img src={hanging} loading="lazy" alt="A weaving in ivory, oat and charcoal, hung on a plaster wall in slanting light." className="aspect-[5/6] w-full object-cover md:h-full" />
+        <img src={hanging} loading="lazy" alt="The Twin Dragons design, hung on a plaster wall in slanting light." className="aspect-[5/6] w-full object-cover md:h-full" />
         <div className="gutter flex flex-col items-center justify-center py-24 text-center">
           <h2 className="max-w-[9em]">Custom dimensions &amp; trade program</h2>
           <p className="lead mt-8 max-w-[19em]">For interior designers, architects and boutique hotels, project by project.</p>

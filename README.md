@@ -51,4 +51,4 @@ The page shows one price: the estimated retail guide, to the nearest 50. `src/co
 - `src/scene`: the 3D rug, lighting, and the camera matched to the room picture
 - `src/sections`, `src/components`: the page
 
-The room pictures are digital visualisations. The footer says so.
+The room pictures are digital visualisations. The footer says so. The four designs in `src/assets/art` were traced from photographs of real rugs.
