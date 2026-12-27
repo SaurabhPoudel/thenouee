@@ -33,12 +33,12 @@ export function Studio() {
         <div className="gutter flex flex-col gap-8 pb-12 pt-8 lg:px-10">
           <Choice
             name="design" legend={legend('Signature motif', design.name)} options={designs.map((d) => d.id)} value={spec.design} onChange={(id) => setSpec({ design: id })}
-            className="mt-2 grid grid-cols-6 gap-2"
+            className="mt-2 grid grid-cols-4 gap-2"
             render={(id, on) => {
               const d = designs.find((x) => x.id === id)!
               return (
                 <span className={`block border-b pb-2 transition-colors duration-300 ${on ? 'border-ink' : 'border-transparent'}`}>
-                  <img src={d.art} alt="" className={`aspect-[4/5] w-full object-cover transition-opacity duration-300 ${on ? '' : 'opacity-75 hover:opacity-100'}`} />
+                  <img src={d.art} alt="" className={`aspect-[2/3] w-full object-cover transition-opacity duration-300 ${on ? '' : 'opacity-75 hover:opacity-100'}`} />
                   <span className="sr-only">{d.name}</span>
                 </span>
               )

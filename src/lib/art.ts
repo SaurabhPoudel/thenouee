@@ -6,9 +6,9 @@ export interface KnotMap { data: Uint8Array; width: number; height: number }
 interface Art { rgb: Uint8ClampedArray; pile: Uint8ClampedArray; w: number; h: number; low: number; high: number }
 
 /** Width over length of the drawings. */
-const ART_RATIO = 0.8
+const ART_RATIO = 2 / 3
 /** A figurative drawing may be widened or narrowed by this much before plain ground is added. */
-const STRETCH = 1.15
+const STRETCH = 1.2
 
 const cache = new Map<DesignId, Promise<Art>>()
 
@@ -26,7 +26,7 @@ async function pixels(src: string, w: number, h: number) {
 export function loadArt(id: DesignId): Promise<Art> {
   let art = cache.get(id)
   if (!art) {
-    const d = designs.find((x) => x.id === id)!, w = 768, h = 1024
+    const d = designs.find((x) => x.id === id)!, w = 768, h = 1152
     art = Promise.all([pixels(d.art, w, h), pixels(d.pile, w, h)]).then(([rgb, pile]) => {
       const count = new Uint32Array(256)
       for (let i = 0; i < rgb.length; i += 64) count[Math.round(luma(rgb[i], rgb[i + 1], rgb[i + 2]))]++
@@ -62,17 +62,16 @@ export async function weave(id: DesignId, colourway: ColourwayId, widthM: number
     return ramp[k][c] + (ramp[k + 1][c] - ramp[k][c]) * (t - k)
   })
   const data = new Uint8Array(width * height * 4)
-  // Outside the drawing the ground continues: a short reflection, then its own border tone.
-  const fold = (t: number, n: number) => {
-    const m = t < 0 ? -t : t > 1 ? 2 - t : t
-    const edge = t < 0 ? Math.min(m, 0.012) : t > 1 ? Math.max(m, 0.988) : m
-    return Math.min(n - 1, Math.max(0, Math.floor(edge * n)))
-  }
-  const columns = Int32Array.from({ length: width }, (_, i) => fold(0.5 + ((i + 0.5) / width - 0.5) * sx, art.w))
+  // Outside the drawing the rug is plain ground, at the height of low pile.
+  const plain = rgbOf(designs.find((d) => d.id === id)!.ground)
+  if (dye) { const y = Math.round(luma(plain[0], plain[1], plain[2])) * 3; for (let c = 0; c < 3; c++) plain[c] = dye[y + c] }
+  const place = (t: number, n: number) => (t < 0 || t >= 1 ? -1 : Math.floor(t * n))
+  const columns = Int32Array.from({ length: width }, (_, i) => place(0.5 + ((i + 0.5) / width - 0.5) * sx, art.w))
   for (let j = 0, o = 0; j < height; j++) {
-    const row = fold(0.5 + ((j + 0.5) / height - 0.5) * sy, art.h) * art.w
+    const row = place(0.5 + ((j + 0.5) / height - 0.5) * sy, art.h)
     for (let i = 0; i < width; i++, o += 4) {
-      const p = (row + columns[i]) * 4
+      if (row < 0 || columns[i] < 0) { data[o] = plain[0]; data[o + 1] = plain[1]; data[o + 2] = plain[2]; data[o + 3] = 190; continue }
+      const p = (row * art.w + columns[i]) * 4
       const r = art.rgb[p], g = art.rgb[p + 1], b = art.rgb[p + 2]
       if (dye) {
         const y = Math.round(luma(r, g, b)) * 3

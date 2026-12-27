@@ -60,18 +60,18 @@ for (const href of await page.locator('header a[href^="#"], main a[href^="#"]').
 // Each piece opens with its details, and one is loaded into the studio.
 await to('#collections'); await shot('collections')
 const cards = page.locator('#collections li button')
-assert.equal(await cards.count(), 6)
-for (let i = 0; i < 6; i++) {
+assert.equal(await cards.count(), 4)
+for (let i = 0; i < 4; i++) {
   await cards.nth(i).click()
   const t = await text('dialog[open]')
-  for (const want of ['knots per square inch', 'Wool and silk', 'Dimensions', ' cm', 'Estimated retail guide']) assert.ok(t.includes(want), `piece ${i + 1} lacks ${want}`)
+  assert.match(t, /Made to order/); assert.doesNotMatch(t, /\d+.knot|\d%|\d+ cm|[£€$]\d/i, `piece ${i + 1} states details that are not confirmed`)
   if (i === 0) await shot('piece')
-  if (i < 5) { await page.keyboard.press('Escape'); await page.waitForSelector('dialog[open]', { state: 'detached' }) }
+  if (i < 3) { await page.keyboard.press('Escape'); await page.waitForSelector('dialog[open]', { state: 'detached' }) }
 }
 await page.keyboard.press('Escape'); await cards.nth(1).click()
 await page.locator('dialog[open]').getByRole('button', { name: 'Open in the Bespoke Studio' }).click()
 await page.waitForSelector('#studio canvas.opacity-100[role=img]')
-assert.match(await text('#studio'), /Rooster & Tiger/); assert.match(await text('#studio'), /70% wool, 30% silk/)
+assert.match(await text('#studio'), /Twin Dragons/); assert.match(await text('#studio'), /80% wool, 20% silk/)
 await to('#studio .sticky'); await page.waitForTimeout(wait); await shot('room')
 await pick('view', 'macro'); await page.waitForTimeout(wait + 400); await shot('weave')
 await pick('view', 'plan'); await page.waitForTimeout(wait); await shot('plan')
@@ -98,7 +98,7 @@ await page.fill('#studio-width', '20'); assert.match(await text('#studio'), /Ent
 
 await page.locator('#studio').getByRole('button', { name: 'Request Formal Quote & Trade Rate' }).click()
 assert.equal(await page.inputValue('#brief-width'), '200')
-assert.match(await text('dialog[open]'), /Tiger Relief, as drawn/)
+assert.match(await text('dialog[open]'), /Tiger & Phoenix, as drawn/)
 await page.fill('#brief-email', ''); await page.getByRole('button', { name: 'Request formal quote', exact: true }).click()
 assert.match(await text('dialog[open]'), /Enter your email/)
 await page.fill('#brief-studio', 'Example Studio'); await page.fill('#brief-email', 'name@example.com'); await page.fill('#brief-location', 'London, UK')
